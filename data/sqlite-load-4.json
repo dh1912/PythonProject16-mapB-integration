@@ -1,0 +1,297 @@
+{
+  "accounts": 4,
+  "concurrent_players": 4,
+  "peak_workers": 8,
+  "requests": 56,
+  "success": 56,
+  "failed": 0,
+  "sqlite_busy_http_503": 0,
+  "elapsed_seconds": 1.246,
+  "median_ms": 119.845,
+  "p95_ms": 423.92,
+  "max_ms": 610.89,
+  "all_scores_nonnegative": true,
+  "scope": "HTTP thật; login theo quota, gameplay tối đa 8 người/đợt; không phải production benchmark",
+  "measurements": [
+    {
+      "path": "/auth/login",
+      "status": 200,
+      "ms": 423.92
+    },
+    {
+      "path": "/auth/login",
+      "status": 200,
+      "ms": 404.9
+    },
+    {
+      "path": "/auth/login",
+      "status": 200,
+      "ms": 547.66
+    },
+    {
+      "path": "/auth/login",
+      "status": 200,
+      "ms": 610.89
+    },
+    {
+      "path": "/quiz/start",
+      "status": 200,
+      "ms": 108.34
+    },
+    {
+      "path": "/quiz/start",
+      "status": 200,
+      "ms": 118.4
+    },
+    {
+      "path": "/quiz/start",
+      "status": 200,
+      "ms": 132.82
+    },
+    {
+      "path": "/quiz/start",
+      "status": 200,
+      "ms": 138.18
+    },
+    {
+      "path": "/quiz/submit",
+      "status": 200,
+      "ms": 79.66
+    },
+    {
+      "path": "/quiz/submit",
+      "status": 200,
+      "ms": 102.1
+    },
+    {
+      "path": "/quiz/submit",
+      "status": 200,
+      "ms": 129.57
+    },
+    {
+      "path": "/quiz/submit",
+      "status": 200,
+      "ms": 139.52
+    },
+    {
+      "path": "/review/retry",
+      "status": 200,
+      "ms": 120.9
+    },
+    {
+      "path": "/review/retry",
+      "status": 200,
+      "ms": 139.87
+    },
+    {
+      "path": "/review/retry",
+      "status": 200,
+      "ms": 118.38
+    },
+    {
+      "path": "/review/retry",
+      "status": 200,
+      "ms": 136.12
+    },
+    {
+      "path": "/review/retry",
+      "status": 200,
+      "ms": 131.0
+    },
+    {
+      "path": "/review/retry",
+      "status": 200,
+      "ms": 149.56
+    },
+    {
+      "path": "/review/retry",
+      "status": 200,
+      "ms": 167.67
+    },
+    {
+      "path": "/review/retry",
+      "status": 200,
+      "ms": 188.75
+    },
+    {
+      "path": "/quiz/start",
+      "status": 200,
+      "ms": 185.35
+    },
+    {
+      "path": "/quiz/start",
+      "status": 200,
+      "ms": 96.16
+    },
+    {
+      "path": "/quiz/start",
+      "status": 200,
+      "ms": 224.91
+    },
+    {
+      "path": "/quiz/start",
+      "status": 200,
+      "ms": 182.6
+    },
+    {
+      "path": "/quiz/submit",
+      "status": 200,
+      "ms": 96.4
+    },
+    {
+      "path": "/quiz/submit",
+      "status": 200,
+      "ms": 122.87
+    },
+    {
+      "path": "/quiz/submit",
+      "status": 200,
+      "ms": 128.87
+    },
+    {
+      "path": "/quiz/submit",
+      "status": 200,
+      "ms": 147.03
+    },
+    {
+      "path": "/quiz/submit",
+      "status": 200,
+      "ms": 149.37
+    },
+    {
+      "path": "/quiz/submit",
+      "status": 200,
+      "ms": 163.09
+    },
+    {
+      "path": "/quiz/submit",
+      "status": 200,
+      "ms": 207.35
+    },
+    {
+      "path": "/quiz/submit",
+      "status": 200,
+      "ms": 204.62
+    },
+    {
+      "path": "/clues/collect",
+      "status": 200,
+      "ms": 169.08
+    },
+    {
+      "path": "/clues/collect",
+      "status": 200,
+      "ms": 68.36
+    },
+    {
+      "path": "/clues/collect",
+      "status": 200,
+      "ms": 116.45
+    },
+    {
+      "path": "/clues/collect",
+      "status": 200,
+      "ms": 122.33
+    },
+    {
+      "path": "/clues/collect",
+      "status": 200,
+      "ms": 118.79
+    },
+    {
+      "path": "/clues/collect",
+      "status": 200,
+      "ms": 86.43
+    },
+    {
+      "path": "/clues/collect",
+      "status": 200,
+      "ms": 70.36
+    },
+    {
+      "path": "/clues/collect",
+      "status": 200,
+      "ms": 73.46
+    },
+    {
+      "path": "/quest/complete",
+      "status": 200,
+      "ms": 109.15
+    },
+    {
+      "path": "/quest/complete",
+      "status": 200,
+      "ms": 107.29
+    },
+    {
+      "path": "/quest/complete",
+      "status": 200,
+      "ms": 103.86
+    },
+    {
+      "path": "/quest/complete",
+      "status": 200,
+      "ms": 91.38
+    },
+    {
+      "path": "/quest/complete",
+      "status": 200,
+      "ms": 66.9
+    },
+    {
+      "path": "/quest/complete",
+      "status": 200,
+      "ms": 98.94
+    },
+    {
+      "path": "/quest/complete",
+      "status": 200,
+      "ms": 62.52
+    },
+    {
+      "path": "/progress/save",
+      "status": 200,
+      "ms": 40.35
+    },
+    {
+      "path": "/progress/save",
+      "status": 200,
+      "ms": 23.95
+    },
+    {
+      "path": "/progress/save",
+      "status": 200,
+      "ms": 23.12
+    },
+    {
+      "path": "/progress/me",
+      "status": 200,
+      "ms": 25.64
+    },
+    {
+      "path": "/progress/me",
+      "status": 200,
+      "ms": 24.35
+    },
+    {
+      "path": "/quest/complete",
+      "status": 200,
+      "ms": 129.94
+    },
+    {
+      "path": "/progress/me",
+      "status": 200,
+      "ms": 26.53
+    },
+    {
+      "path": "/progress/save",
+      "status": 200,
+      "ms": 27.69
+    },
+    {
+      "path": "/progress/me",
+      "status": 200,
+      "ms": 21.25
+    }
+  ]
+}

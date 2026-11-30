@@ -1,0 +1,31 @@
+# Python/runtime
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.venv-*/
+venv/
+.env
+*.db
+*.db-wal
+*.db-shm
+*.db.backup-*
+.web-staging/
+
+# Build/log/test artifacts
+build/
+dist/
+*.log
+error.txt
+output.txt
+result.txt
+
+# Dữ liệu thử/cục bộ, giữ source JSON lịch sử có sẵn
+data/api_progress_db.json
+data/game.log
+data/_tmp_review_test.json
+data/review_progress.json
+data/reviews/*.json
+data/map-b-acceptance/
+data/sqlite-load-legacy-*.json
+data/sqlite-load-map_b-*.json

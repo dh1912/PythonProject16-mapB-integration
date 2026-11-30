@@ -1,0 +1,59 @@
+{
+  "ui_login": true,
+  "qQ_credentials_tab_backspace_enter": true,
+  "notebook_read_only": true,
+  "ui_investigation": true,
+  "ui_quiz_wrong_correct": true,
+  "ui_review": true,
+  "ui_quest_confirmed": true,
+  "ui_leaderboard": true,
+  "next_location_input_sent": true,
+  "timeline_canvas": [
+    "Pac Bo",
+    "Ba Dinh",
+    "Dien Bien Phu",
+    "Dinh Doc Lap"
+  ],
+  "canvas_account_isolation_progress_save": true,
+  "canvas_refresh_progress_save_after_commit": true,
+  "hud_evidence": [
+    {
+      "scene": "map",
+      "state": "confirmed",
+      "viewport": [
+        1280,
+        900
+      ],
+      "screenshot": "data/hud-map-confirmed-1280x900.png",
+      "result": "CAPTURED_REQUIRES_VISUAL_REVIEW"
+    },
+    {
+      "scene": "map",
+      "state": "confirmed",
+      "viewport": [
+        1366,
+        768
+      ],
+      "screenshot": "data/hud-map-confirmed-1366x768.png",
+      "result": "CAPTURED_REQUIRES_VISUAL_REVIEW"
+    },
+    {
+      "scene": "map",
+      "state": "confirmed",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "screenshot": "data/hud-map-confirmed-1920x1080.png",
+      "result": "CAPTURED_REQUIRES_VISUAL_REVIEW"
+    }
+  ],
+  "not_tested": [
+    "canvas A/B quiz, clue, quest, review pending",
+    "refresh before commit for each write",
+    "HUD other scenes and queued/pending/failed/reconciling"
+  ],
+  "page_errors": [],
+  "http_mock": false,
+  "scope": "Quest đầu; nhập chuyển địa điểm thứ hai; API/SQLite thật."
+}

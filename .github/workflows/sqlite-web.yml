@@ -1,0 +1,92 @@
+name: SQLite web acceptance
+permissions:
+  contents: read
+on:
+  push:
+    branches: [fix/sqlite-web-deploy, improve/task5-release-readiness, 'release/**']
+  pull_request:
+  workflow_dispatch:
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: '1'
+      SDL_VIDEODRIVER: dummy
+      SDL_AUDIODRIVER: dummy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements-server.txt -r requirements-client.txt pygbag==0.9.3
+      - run: python -m pytest -q tests
+      - run: python -m compileall -q data task5 task3 task4 scenes services main.py main_web.py
+      - run: python -m task5.build_web
+      - name: Chromium UI with real SQLite
+        run: |
+          set -o pipefail
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python -m task5.check_sqlite_ui 2>&1 | tee "$RUNNER_TEMP/ui-diagnostic.txt"
+      - name: Browser network faults with real SQLite
+        run: python -m task5.check_network_matrix
+      - name: Canvas account isolation and refresh after commit
+        run: |
+          for endpoint in /quiz/submit /clues/collect /quest/complete /review/retry; do
+            TASK5_ISOLATION_ENDPOINT="$endpoint" python -m task5.check_sqlite_ui
+            TASK5_ISOLATION_ENDPOINT="$endpoint" TASK5_REFRESH_AFTER_COMMIT=1 python -m task5.check_sqlite_ui
+            TASK5_ISOLATION_ENDPOINT="$endpoint" TASK5_REFRESH_BEFORE_BACKEND=1 python -m task5.check_sqlite_ui
+          done
+      - name: Concurrent HTTP writes with isolated SQLite
+        run: python -m task5.check_sqlite_load
+      - name: Canvas refresh inside SQLite transaction
+        run: |
+          TASK5_ISOLATION_ENDPOINT=/progress/save TASK5_REFRESH_BEFORE_BACKEND=1 python -m task5.check_sqlite_ui
+          for endpoint in /progress/save /quiz/submit /clues/collect /quest/complete /review/retry; do
+            for mode in commit rollback; do
+              TASK5_ISOLATION_ENDPOINT="$endpoint" TASK5_TRANSACTION_MODE="$mode" python -m task5.check_sqlite_ui
+            done
+          done
+      - name: UI diagnostic (no credentials)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-diagnostic
+          path: |
+            ${{ runner.temp }}/ui-diagnostic.txt
+            data/sqlite-ui-diagnostic.json
+            data/sqlite-ui-timeout.png
+            data/sqlite-ui-server.log
+          retention-days: 3
+      - name: Docker build
+        if: ${{ !cancelled() }}
+        run: docker build -t history-sqlite-test .
+      - name: Container SQLite persistence
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JWT_SECRET=$(python -c 'import secrets; print(secrets.token_urlsafe(48))')
+          docker volume create history-test
+          docker run -d --name history-test -p 8000:8000 --mount source=history-test,target=/data -e JWT_SECRET history-sqlite-test
+          ready() {
+            for i in $(seq 1 60); do
+              if curl -fsS http://127.0.0.1:8000/api/health; then return 0; fi
+              sleep 2
+            done
+            return 1
+          }
+          ready
+          python -m task5.ci_container_check create --state "$RUNNER_TEMP/account.json"
+          docker restart history-test
+          ready
+          python -m task5.ci_container_check restore --state "$RUNNER_TEMP/account.json"
+          rm -f "$RUNNER_TEMP/account.json"
+      - name: Cleanup
+        if: always()
+        run: |
+          docker logs history-test || true
+          docker rm -f history-test || true
+          docker volume rm history-test || true
+          rm -f "$RUNNER_TEMP/account.json"

@@ -1,0 +1,54 @@
+{
+  "network": [
+    {
+      "event": "request",
+      "path": "/web/",
+      "method": "GET",
+      "status": null,
+      "seconds": 0.562
+    },
+    {
+      "event": "response",
+      "path": "/web/",
+      "method": "GET",
+      "status": 200,
+      "seconds": 0.625
+    },
+    {
+      "event": "request",
+      "path": "/web/favicon.png",
+      "method": "GET",
+      "status": null,
+      "seconds": 0.875
+    },
+    {
+      "event": "response",
+      "path": "/web/favicon.png",
+      "method": "GET",
+      "status": 200,
+      "seconds": 0.875
+    },
+    {
+      "event": "request",
+      "path": "/web/web-source.tar.gz",
+      "method": "GET",
+      "status": null,
+      "seconds": 6.016
+    },
+    {
+      "event": "response",
+      "path": "/web/web-source.tar.gz",
+      "method": "GET",
+      "status": 200,
+      "seconds": 6.016
+    }
+  ],
+  "clicks": [],
+  "errors": [],
+  "console_errors": [
+    "PyMain: BrowserFS not found"
+  ],
+  "requestfailed": [],
+  "ui_state": null,
+  "focus": "BODY"
+}

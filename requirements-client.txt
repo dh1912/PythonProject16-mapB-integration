@@ -1,0 +1,3 @@
+pygame-ce
+# SQLite thuộc thư viện chuẩn; bcrypt dùng cho đăng nhập desktop.
+bcrypt
