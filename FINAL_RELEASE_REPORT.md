@@ -12,6 +12,7 @@
 | Desktop gameplay | Đăng ký, đăng nhập, Map Scene B, 30 marker, NPC, điều tra, manh mối, quiz, hoàn thành, đóng cửa sổ trong fade — PASS | desktop-map-final.png, desktop-completed-final.png |
 | Browser canvas (manual, Windows) | Map B chạy trong trình duyệt, login → map, 30 sự kiện, đổi tài khoản — PASS | Người dùng kiểm thử trực tiếp |
 | Browser automation (headless) | NOT FULLY VERIFIED | Giới hạn môi trường headless Chromium, không phải lỗi game |
+| Public web deployment (Cloudflare Tunnel) | PASS | https://carrier-much-demo-beginners.trycloudflare.com |
 
 ## 2. Sửa lỗi web runtime (Pygbag 0.9.3)
 
@@ -38,17 +39,17 @@ Pygbag 0.9.3 template injects dead-code `<script src="https://pygame-web.github.
 | WEB RUNTIME MANUAL | PASS |
 | WEB AUTOMATION HEADLESS | NOT FULLY VERIFIED |
 | LOCAL WEB DEPLOYMENT | PASS |
-| PUBLIC WEB DEPLOYMENT | NOT DEPLOYED |
+| PUBLIC WEB DEPLOYMENT | PASS (Cloudflare Tunnel: https://carrier-much-demo-beginners.trycloudflare.com) |
 | TASK 5 LOCAL ACCEPTANCE | YES |
 
 ## 4. Buộc
 
-- PUBLIC WEB DEPLOYMENT = NOT DEPLOYED (chưa triển khai hosting, chưa được người dùng cho phép phát sinh chi phí)
-- Docker CLI không có trong môi trường này ⇒ ghi BLOCKED, không triển khai public
+- Public web deployment qua Cloudflare Quick Tunnel: PASS (URL tạm thời từ trycloudflare.com, chỉ dùng demo trước ngày thi)
+- Docker CLI không có trong môi trường này ⇒ ghi BLOCKED, không triển khai public production
 - Automated headless browser test = NOT FULLY VERIFIED (giới hạn môi trường)
 
 ## 5. Kết luận
 
-**Final Acceptance = YES (có điều kiện)**: Map Scene B đã trở thành bản đồ gameplay chính; Task 4 và Task 5 vẫn hoạt động đầy đủ; tất cả kiểm thử desktop, backend và browser runtime manual đã PASS. Docker, Git repository và public deployment không thể thực hiện trong môi trường này ⇒ ghi BLOCKED/NOT DEPLOYED, không triển khai public.
+**Final Acceptance = YES (có điều kiện)**: Map Scene B đã trở thành bản đồ gameplay chính; Task 4 và Task 5 vẫn hoạt động đầy đủ; tất cả kiểm thử desktop, backend, browser runtime manual và public web deployment qua Cloudflare Tunnel đã PASS. Docker không thể thực hiện trong môi trường này ⇒ ghi BLOCKED, không triển khai public production.
 
 Chốt phiên bản hiện tại làm baseline chính thức của Task 5. Không tiếp tục vòng lặp cải tiến không cần thiết.

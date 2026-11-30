@@ -55,9 +55,10 @@
 | WEB RUNTIME MANUAL | PASS |
 | WEB AUTOMATION HEADLESS | NOT FULLY VERIFIED |
 | LOCAL WEB DEPLOYMENT | PASS |
-| PUBLIC WEB DEPLOYMENT | NOT DEPLOYED |
+| PUBLIC WEB DEPLOYMENT | PASS (Cloudflare Tunnel: https://carrier-much-demo-beginners.trycloudflare.com) |
 | TASK 5 LOCAL ACCEPTANCE | YES |
 
 ### Buộc
-- PUBLIC WEB DEPLOYMENT = NOT DEPLOYED (chưa triển khai hosting, chưa được người dùng cho phép phát sinh chi phí)
-- Docker CLI không có trong môi trường này ⇒ ghi BLOCKED, không triển khai public
+- Public web deployment qua Cloudflare Quick Tunnel: PASS (URL tạm thời từ trycloudflare.com, chỉ dùng demo trước ngày thi)
+- Automated headless browser test: NOT FULLY VERIFIED (giới hạn môi trường headless Chromium, không phải lỗi game)
+- Docker CLI không có trong môi trường này ⇒ ghi BLOCKED, không triển khai public production

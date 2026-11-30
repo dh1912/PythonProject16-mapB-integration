@@ -18,6 +18,10 @@ dist/
 *.log
 error.txt
 output.txt
+
+# Downloaded binaries (không commit vào repo)
+cloudflared.exe
+*.exe
 result.txt
 
 # Dữ liệu thử/cục bộ, giữ source JSON lịch sử có sẵn

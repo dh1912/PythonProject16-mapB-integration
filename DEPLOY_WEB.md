@@ -12,7 +12,8 @@
 | Backend Legacy | 56/56 | task5/server |
 | Web runtime manual (Windows) | PASS 14/14 | Người dùng kiểm thử trực tiếp |
 | window.task5GameReady | true | Browser console |
-| Public web deployment | NOT DEPLOYED | Chưa có hosting |
+| Public web deployment (Cloudflare Tunnel) | PASS | https://carrier-much-demo-beginners.trycloudflare.com |
+| Public browser runtime | PASS | URL HTTPS trên trycloudflare.com |
 
 ## Cách chạy local (fallback cho ngày thi)
 
@@ -29,16 +30,34 @@ python -m uvicorn task5.server.app:app --host 127.0.0.1 --port 8000
 
 Truy cập http://127.0.0.1:8000/web/. Desktop: python main.py.
 
+## Cách chạy demo công khai (Cloudflare Quick Tunnel)
+
+### Windows (batch)
+run_web_public.bat
+
+### Thao tác
+1. Chạy run_web_public.bat
+2. FastAPI khởi động trên http://127.0.0.1:8000
+3. Cloudflare tunnel khởi động và hiển thị URL HTTPS (ví dụ: https://xxx.trycloudflare.com)
+4. Truy cập URL_HTTPS/web/ trên trình duyệt
+5. Để dừng tunnel: Ctrl+C hoặc taskkill /f /im cloudflared.exe
+6. Để dừng FastAPI: taskkill /f /im uvicorn.exe hoặc taskkill /f /im python.exe
+
+### Lưu ý quan trọng
+- URL từ trycloudflare.com là tạm thời, chỉ dùng demo trước ngày thi
+- Mỗi lần khởi động tunnel sẽ tạo URL mới
+- Không dùng database người chơi thật cho public demo
+- Không tắt cơ chế bảo mật (JWT, rate limit, CORS)
+- Không phát sinh chi phí (Cloudflare Quick Tunnel miễn phí)
+
 ## File đã sửa (web runtime)
 - task5/patch_pygbag_build.py – xóa thẻ BrowserFS dead-code và ép autorun : 1 sau mỗi lần pygbag build.
 - Có test idempotent: tests/test_task5_build.py::test_browserfs_patch_is_idempotent.
 - Kết quả index.html: browserfs count = 0, autorun : 1.
 
-## Staging/hosting (khi có quyền deploy)
+## Staging/hosting (khi có quyền deploy production)
 Một replica, một worker; mount /data, đặt SQLITE_DB_PATH=/data/game.db; giữ JWT_SECRET ổn định; reverse proxy HTTPS trước toàn bộ web/API; không mở trực tiếp cổng Uvicorn ra Internet.
 
 ## Buộc đã ghi nhận
-- Public web deployment = NOT DEPLOYED (chưa có hosting, chưa được người dùng cho phép phát sinh chi phí).
-- Docker CLI không có trong môi trường này => ghi BLOCKED, không triển khai public.
 - Automated headless browser test = NOT FULLY VERIFIED (giới hạn môi trường headless Chromium, không phải lỗi game).
-- Manual browser test trên Windows đã đạt PASS và thay thế cho phần này trong phạm vi nghiệm thu local.
+- Cloudflare Quick Tunnel URL tạm thời, không phải hosting production lâu dài.
