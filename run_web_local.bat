@@ -15,18 +15,12 @@ echo ============================================
 echo  CHAY WEB LOCAL - TASK 5 (DEMO DU PHONG)
 echo ============================================
 
-:: Tao database moi neu chua co (khong xoa DB cu)
-if not exist "game.db" (
-    echo Tao database moi...
-)
-
 :: Dat bien moi truong (khong ghi secret vao source)
 set SQLITE_DB_PATH=%CD%\game.db
 set JWT_SECRET=%JWT_SECRET%
 if "%JWT_SECRET%"=="" (
-    echo Canh bao: JWT_SECRET chua duoc dat. Sẽ tao ngau nhien (se reset sau khi dong).
+    echo Canh bao: JWT_SECRET chua duoc dat. Sẽ tao ngau nhien.
     for /f "usebackq delims=" %%j in (`python -c "import secrets; print(secrets.token_urlsafe(48))"`) do set JWT_SECRET=%%j
-    set JWT_SECRET=%JWT_SECRET%
 )
 
 set WEB_BUILD_DIR=%CD%\build\web-source\build\web
