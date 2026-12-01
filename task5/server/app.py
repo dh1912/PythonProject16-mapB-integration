@@ -1,10 +1,12 @@
 """FastAPI cho đăng nhập, chấm quiz và lưu tiến độ Task 5."""
 
+from __future__ import annotations
+
 from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, FileResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field, field_validator
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -138,8 +140,8 @@ def game_questions():
     """Cấp bộ câu hỏi hiện hành có ID; chấm điểm vẫn luôn truy vấn DB server."""
     from data import db_queries
     from services.game_data_service import transform_deduction_questions
-    events, event_message = db_queries.fetch_raw_su_kien()
-    questions, question_message = db_queries.fetch_raw_cau_hoi()
+    events, _event_message = db_queries.fetch_raw_su_kien()
+    questions, _question_message = db_queries.fetch_raw_cau_hoi()
     if events is None or questions is None:
         raise HTTPException(503, "Chưa tải được bộ câu hỏi từ CSDL.")
     return public_questions({"questions": transform_deduction_questions(events, questions)})

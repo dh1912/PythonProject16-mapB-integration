@@ -1,7 +1,8 @@
 """Tiện ích bcrypt/JWT và kiểm tra quyền API Task 5."""
+
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import bcrypt
@@ -30,7 +31,7 @@ def _secret() -> str:
 
 
 def issue_token(user: dict[str, Any]) -> str:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     return jwt.encode({"sub": str(user["ma_nguoi_dung"]), "ma_nguoi_dung": int(user["ma_nguoi_dung"]),
                        "vai_tro": normalize_role(user.get("vai_tro")), "iat": now,
                        "exp": now + timedelta(hours=1)}, _secret(), algorithm="HS256")
