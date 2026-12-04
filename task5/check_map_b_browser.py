@@ -81,14 +81,25 @@ def probe(build: Path, output: Path, channel: str):
                             return page.evaluate('JSON.parse(window.task5UiState || "{}")')
 
                         def click(x, y):
-                            page.mouse.click(x, y)
+                            canvas = page.locator("#canvas")
+                            box = canvas.bounding_box()
+                            width, height = canvas.evaluate("c => [c.width, c.height]")
+                            scale = min(width / 1280, height / 720)
+                            ox, oy = (width - 1280 * scale) / 2, (height - 720 * scale) / 2
+                            page.mouse.click(box["x"] + (ox + x * scale) * box["width"] / width,
+                                             box["y"] + (oy + y * scale) * box["height"] / height)
+                            page.wait_for_timeout(250)
 
                         def login(account):
-                            click(640, 450)
+                            click(640, 280)
+                            assert state().get("username_length") == 0, state()
+                            assert state().get("password_length") == 0, state()
+                            print("Clean login form confirmed", flush=True)
                             page.keyboard.type(account[0], delay=40)
-                            click(640, 535)
+                            click(640, 355)
+                            assert state().get("password_length") == 0, state()
                             page.keyboard.type(account[1], delay=40)
-                            click(640, 620)
+                            click(640, 432)
                             page.wait_for_function(
                                 'const s=JSON.parse(window.task5UiState || "{}"); '
                                 's.scene === "map" || s.scene === "inventory_review" || s.scene === "leaderboard"',
@@ -110,11 +121,70 @@ def probe(build: Path, output: Path, channel: str):
                             assert state()['scene'] == 'map', state()
                         page.screenshot(path=str(output / f'{channel}-map.png'))
                         for key, scene in [('b', 'leaderboard'), ('r', 'review')]:
-                            page.keyboard.press(key)
+                            if scene == 'leaderboard':
+                                click(1105, 51)
+                            else:
+                                page.keyboard.press(key)
                             page.wait_for_timeout(1000)
                             assert state()['scene'] == scene, state()
                             page.keyboard.press('Escape')
                             page.wait_for_timeout(500)
+                        def wait_scene(expected):
+                            page.wait_for_function("(s)=>JSON.parse(window.task5UiState || '{}').scene===s",
+                                                   arg=expected, timeout=12000)
+                            page.wait_for_timeout(850)
+                            print("Mouse scene:", expected, flush=True)
+                            page.screenshot(path=str(output / f'{channel}-mouse-{expected}.png'))
+
+                        for x, y, scene, bx, by in [
+                            (1159, 51, 'profile', 1124, 64),
+                            (1213, 51, 'settings', 105, 47),
+                            (670, 394, 'history_atlas', 129, 690),
+                            (670, 450, 'inventory_review', 1156, 53),
+                        ]:
+                            click(x, y)
+                            wait_scene(scene)
+                            click(bx, by)
+                            wait_scene('map')
+
+                        # Use the official first event from the disposable test database.
+                        import sqlite3
+                        from contextlib import closing
+                        content = page.request.get(base+'/game/content?campaign=map_b').json()
+                        loc = content['locations'][0]
+                        with closing(sqlite3.connect(Path(directory)/'browser.db')) as db:
+                            answer = db.execute('SELECT answer FROM map_b_questions WHERE event_id=?',
+                                                (loc['event_id'],)).fetchone()[0]
+                        click(1010, 511)
+                        wait_scene('investigation')
+                        with page.expect_response(lambda r: r.url.endswith('/clues/collect'), timeout=15000) as clue_response:
+                            click(400, 460)
+                        assert clue_response.value.status == 200
+                        page.wait_for_timeout(1200)
+                        print("Mouse clue collection PASS", flush=True)
+                        click(1165, 222)
+                        wait_scene('deduction')
+                        page.wait_for_function("JSON.parse(window.task5UiState || '{}').question_ready", timeout=15000)
+                        with page.expect_response(lambda r: r.url.endswith('/quiz/submit'), timeout=15000) as wrong_response:
+                            click(640, 324 + ((answer+1)%4)*65)
+                        assert wrong_response.value.status == 200 and not wrong_response.value.json()['correct']
+                        page.wait_for_timeout(1600)
+                        with page.expect_response(lambda r: r.url.endswith('/quest/complete'), timeout=20000) as completion:
+                            click(640, 324 + answer*65)
+                        assert completion.value.status == 200 and completion.value.json()['bonus'] == 30
+                        page.wait_for_function("JSON.parse(window.task5UiState || '{}').completed_count===1", timeout=15000)
+                        score_after = state()['score']
+                        assert score_after > 0
+                        print("Mouse quest completion PASS, score:", score_after, flush=True)
+                        page.screenshot(path=str(output / f'{channel}-mouse-completed.png'))
+                        click(1045, 558)
+                        wait_scene('map')
+                        click(670, 508)
+                        wait_scene('login')
+                        assert state()['username_length'] == state()['password_length'] == 0, state()
+                        login(accounts[0])
+                        assert state()['completed_count'] == 1 and state()['score'] == score_after, state()
+                        print("Mouse logout and progress restore PASS", flush=True)
                         page.keyboard.press('l')
                         page.wait_for_timeout(500)
                         assert state()['scene'] == 'login'
@@ -125,7 +195,7 @@ def probe(build: Path, output: Path, channel: str):
                         page.wait_for_timeout(1000)
                         assert state().get('scene') == 'login', state()
                         assert not errors, errors
-                        result = dict(channel=args.channel, canvas=True, events=30, physical_locations=19,
+                        result = dict(channel=channel, canvas=True, events=30, physical_locations=19,
                                       login=True, leaderboard=True, review=True, account_switch=True,
                                       refresh_to_login=True, errors=errors,
                                       scope='Not a full quiz or transaction fault matrix')

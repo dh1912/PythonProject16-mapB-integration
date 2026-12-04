@@ -1,6 +1,7 @@
 import os
 import math
 import pygame
+from task5.font_utils import task5_font
 
 # Bảng màu giả cổ: giấy da, đồng, gỗ và ánh nến ấm.
 BACKGROUND = (235, 222, 191)
@@ -92,14 +93,36 @@ def project_source(x, y):
 
 
 class MapScene:
+    # Cặp (thuộc tính Rect, action trả về) cho 3 nút góc trên bên phải.
+    HUD_BUTTON_ACTIONS = (
+        ("leaderboard_button", "leaderboard"),
+        ("profile_button", "profile"),
+        ("settings_button", "settings"),
+    )
+
+    def _hud_action(self, pos):
+        """Trả action của nút HUD bị bấm, bỏ qua nút chưa được khởi tạo.
+
+        Unit test dựng MapScene bằng __new__ nên chỉ có một phần thuộc tính;
+        getattr giúp click pin/timeline không bị AttributeError. Scene thật
+        (đã qua __init__) vẫn giữ nguyên cả 3 nút.
+        """
+        for attr, action in self.HUD_BUTTON_ACTIONS:
+            rect = getattr(self, attr, None)
+            if rect is not None and rect.collidepoint(pos):
+                return action
+        return None
+
     def __init__(self, locations=None, db_status=""):
-        self.font = pygame.font.SysFont("segoeui,arial,timesnewroman", 20)
-        self.small_font = pygame.font.SysFont("segoeui,arial,timesnewroman", 15)
-        self.small_bold = pygame.font.SysFont("segoeui,arial,timesnewroman", 15, bold=True)
+        self.font = task5_font(20)
+        self.small_font = task5_font(15)
+        self.small_bold = task5_font(15, bold=True)
+        self.leaderboard_button = pygame.Rect(1082, 28, 46, 46)
+        self.profile_button = pygame.Rect(1136, 28, 46, 46)
         self.settings_button = pygame.Rect(1190, 28, 46, 46)
         self.explore_button = pygame.Rect(804, 486, 424, 50)
         self.timeline_years = (1911, 1930, 1941, 1945, 1954, 1975)
-        self.title_font = pygame.font.SysFont("segoeui,arial,timesnewroman", 30, bold=True)
+        self.title_font = task5_font(30, bold=True)
 
         self.selected_year = 1914
         self.selected_location = None
@@ -113,6 +136,7 @@ class MapScene:
         self.db_status = db_status
         self.player_name = ""
         self.score = 0
+        self.streak = 0
 
         # Tải bando.jpg và giữ nguyên tỉ lệ gốc của toàn bộ ảnh.
         self.map_img_x, self.map_img_y = MAP_IMAGE_RECT.topleft
@@ -403,7 +427,8 @@ class MapScene:
             screen.blit(label, (x - label.get_width() // 2, 655))
 
         if self.quest_manager:
-            states = {"completed": "✓", "available": "●", "investigating": "◉", "quiz": "?", "locked": "○"}
+            # Không dùng glyph trang trí: font hệ thống hiện tại thiếu các ký tự này,
+            # Pygame render thành ô vuông. Trạng thái đã được thể hiện bằng màu tick.
             milestones_by_year = {}
             for item in self.quest_manager.timeline():
                 year = int(item["year"])
@@ -560,8 +585,10 @@ class MapScene:
 
     def handle_event(self, event):
         if event.type == pygame.MOUSEBUTTONDOWN:
-            if event.button == 1 and self.settings_button.collidepoint(event.pos):
-                return "settings"
+            if event.button == 1:
+                hud_action = self._hud_action(event.pos)
+                if hud_action is not None:
+                    return hud_action
             mouse_x, mouse_y = event.pos
 
             # Bấm trực tiếp vào một trong sáu mốc chính trên timeline.
@@ -638,12 +665,43 @@ class MapScene:
         subtitle = self.small_font.render("BẢN ĐỒ KÝ ỨC · 1858 - 1975", True, (235, 211, 157))
         screen.blit(subtitle, (44, 58))
 
+        streak = max(0, int(getattr(self, "streak", 0)))
+        streak_box = pygame.Rect(685, 28, 174, 44)
+        streak_active = streak > 0
+        box_fill = (110, 58, 28) if streak_active else (72, 52, 40)
+        box_border = (255, 195, 65) if streak_active else (140, 125, 108)
+        pygame.draw.rect(screen, box_fill, streak_box, border_radius=10)
+        pygame.draw.rect(screen, box_border, streak_box, 2, border_radius=10)
+        from scenes.base_scene import draw_flame_icon, draw_trophy_icon, draw_user_icon
+        draw_flame_icon(screen, streak_box.left + 22, streak_box.centery, size=22, active=streak_active)
+        mult = min(1.5, 1.0 + max(0, streak - 1) * 0.1) if streak_active else 1.0
+        streak_label = f"CHUỖI: {streak} (x{mult:.1f})" if streak >= 2 else f"CHUỖI ĐÚNG: {streak}"
+        streak_col = (255, 224, 143) if streak_active else (200, 192, 180)
+        st_surf = self.small_bold.render(streak_label, True, streak_col)
+        screen.blit(st_surf, (streak_box.left + 40, streak_box.centery - st_surf.get_height() // 2))
+
         score_text = self.small_bold.render(f"ĐIỂM TRI THỨC: {self.score}", True, (255, 224, 143))
-        screen.blit(score_text, (910, 26))
+        screen.blit(score_text, (875, 26))
         progress_text = self.small_bold.render(f"TIẾN ĐỘ: {len(self.completed)}/{len(self.locations)}", True, WHITE)
-        screen.blit(progress_text, (910, 52))
-        pygame.draw.circle(screen, PARCHMENT, self.settings_button.center, 24)
-        pygame.draw.circle(screen, GOLD, self.settings_button.center, 24, 2)
+        screen.blit(progress_text, (875, 52))
+
+        mouse_pos = pygame.mouse.get_pos()
+        # 1. Nút Cúp Vàng (Bảng Vàng)
+        lb_hover = self.leaderboard_button.collidepoint(mouse_pos)
+        pygame.draw.circle(screen, (255, 249, 225) if lb_hover else PARCHMENT, self.leaderboard_button.center, 23)
+        pygame.draw.circle(screen, (255, 215, 70) if lb_hover else GOLD, self.leaderboard_button.center, 23, 3 if lb_hover else 2)
+        draw_trophy_icon(screen, self.leaderboard_button.centerx, self.leaderboard_button.centery, size=22, color=(205, 142, 18))
+
+        # 2. Nút Con Người (Dashboard Tài khoản)
+        pf_hover = self.profile_button.collidepoint(mouse_pos)
+        pygame.draw.circle(screen, (255, 249, 225) if pf_hover else PARCHMENT, self.profile_button.center, 23)
+        pygame.draw.circle(screen, (255, 215, 70) if pf_hover else GOLD, self.profile_button.center, 23, 3 if pf_hover else 2)
+        draw_user_icon(screen, self.profile_button.centerx, self.profile_button.centery, size=21, color=(57, 103, 70))
+
+        # 3. Nút Bánh Răng (Cài đặt)
+        st_hover = self.settings_button.collidepoint(mouse_pos)
+        pygame.draw.circle(screen, (255, 249, 225) if st_hover else PARCHMENT, self.settings_button.center, 23)
+        pygame.draw.circle(screen, (255, 215, 70) if st_hover else GOLD, self.settings_button.center, 23, 3 if st_hover else 2)
         self.draw_settings_gear(screen)
 
         self.draw_map_panel(screen)

@@ -73,3 +73,24 @@ def test_web_textinput_preserves_case_without_duplicate_keydown(monkeypatch):
     assert scene.input_login_user.text == 'qQĐ'
     scene.handle_event(key(pygame.K_BACKSPACE))
     assert scene.input_login_user.text == 'qQ'
+def test_logout_reset_clears_all_fields_and_ignores_trailing_textinput(monkeypatch):
+    import scenes.login_scene as module
+    monkeypatch.setattr(module.sys, 'platform', 'emscripten')
+    pygame.init()
+    scene = LoginScene()
+    boxes = (scene.input_login_user, scene.input_login_pass,
+             scene.input_reg_user, scene.input_reg_pass, scene.input_reg_name)
+    for box in boxes:
+        box.text = 'previous'
+        box.active = True
+    scene.auth_task = Mock()
+    pending = scene.auth_task
+    scene.reset_form()
+    pending.cancel.assert_called_once()
+    assert scene.auth_task is None and scene.mode == 'login'
+    assert all(not box.text and not box.active for box in boxes)
+    scene.handle_event(pygame.event.Event(pygame.TEXTINPUT, text='l'))
+    assert all(not box.text for box in boxes)
+    scene.handle_event(key(pygame.K_TAB))
+    scene.handle_event(pygame.event.Event(pygame.TEXTINPUT, text='legit'))
+    assert scene.input_login_user.text == 'legit'

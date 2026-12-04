@@ -156,6 +156,25 @@ class ApiGameDataService:
     async def load_notebook_async(self):
         return (await self.request_async('GET','/notebook/clues?campaign=map_b')).get('items',[])
 
+    def collect_clue(self, location_id: int, clue_id: str, official_title: str):
+        """Persist a desktop clue through the same server-authoritative API."""
+        if self.async_auth_enabled:
+            raise ApiClientError("Use collect_clue_async in the browser.")
+        result = self.client.post("/clues/collect", {
+            "ma_dia_diem": int(location_id),
+            "ma_manh_moi": str(clue_id),
+            "tu_lieu_chon": str(official_title),
+        })
+        task = dict(self._progress.get("task4", {}))
+        key = str(location_id)
+        old = task.get(key, {})
+        task[key] = {
+            "clue_ids": sorted(set(old.get("clue_ids", [])) | set(result["collected"])),
+            "quiz_attempts": int(old.get("quiz_attempts", 0)),
+        }
+        self._progress["task4"] = task
+        return result
+
     async def collect_clue_async(self, location_id: int, clue_id: str, official_title: str):
         generation = self._session_generation
         try:

@@ -1,10 +1,12 @@
 
 import os
 import pygame
+from task5.font_utils import task5_font
 
 # Tên nhân vật trong bảng nhan_vat -> asset PNG ở assets/characters/nv.
 CHARACTER_ASSETS = {
     "Người dân bến cảng": "nv_nguoi_dan_cang_bien.png",
+    "Người dân bến cảng Nhà Rồng": "nv_nguoi_dan_cang_bien.png",
     "Cán bộ liên lạc quốc tế": "nv_can_bo_lien_lac_quoc_te.png",
     "Tự vệ đỏ Nghệ Tĩnh": "nv_tu_ve_do_nghe_tinh.png",
     "Đồng chí dẫn đường người Tày": "nv_dong_chi_nguoi_tay_dan_duong.png",
@@ -12,6 +14,24 @@ CHARACTER_ASSETS = {
     "Chiến sĩ Tự vệ Thành Hoàng Diệu": "nv_chien_si_tu_ve_thanh_hoang_dieu.png",
     "Chiến sĩ Trung đoàn Thủ đô": "nv_chien_si_trung_doan_thu_do.png",
     "Đại tướng Võ Nguyên Giáp": "nv_dai_tuong_vo_nguyen_giap.png",
+    # Ánh xạ cho các nhân vật Map B (1858 - 1975)
+    "Nghĩa binh mặt trận Đà Nẵng": "nv_nghia_binh_da_nang.png",
+    "Thị vệ Kinh thành Huế": "nv_thi_ve_kinh_thanh_hue.png",
+    "Nghĩa quân Hùm xám Yên Thế": "nv_nghia_quan_yen_the.png",
+    "Thanh niên phong trào Đông Du": "nv_thanh_nien_dong_du.png",
+    "Nghĩa binh Khởi nghĩa Thái Nguyên": "nv_nghia_binh_thai_nguyen.png",
+    "Học viên lớp huấn luyện Quảng Châu": "nv_hoc_vien_quang_chau.png",
+    "Thanh niên trí thức Sài Gòn 1926": "nv_thanh_nien_tri_thuc_1926.png",
+    "Nghĩa quân Việt Nam Quốc dân Đảng": "nv_nghia_quan_vnqdd.png",
+    "Nhà báo cách mạng thời Mặt trận Dân chủ": "nv_nha_bao_dan_chu_1936.png",
+    "Chiến sĩ Lữ đoàn Xe tăng 203": "nv_chien_si_xe_tang_203.png",
+    # Alias nhân chứng chuẩn niên đại theo từng sự kiện Map B
+    "Người dân Gia Định 1862": "nv_nguoi_dan_cang_bien.png",
+    "Nghĩa quân Trương Định": "nv_nghia_binh_da_nang.png",
+    "Sĩ phu Đông Kinh Nghĩa Thục": "nv_thanh_nien_dong_du.png",
+    "Người dân Sài Gòn - Gia Định 1940": "nv_nguoi_dan_cang_bien.png",
+    "Chiến sĩ Đội VNTTGPQ": "nv_dong_chi_nguoi_tay_dan_duong.png",
+    "Chiến sĩ Chiến dịch Biên Giới": "nv_chien_si_trung_doan_thu_do.png",
 }
 
 LOCATION_ASSETS = {
@@ -19,8 +39,40 @@ LOCATION_ASSETS = {
     3: "loc_03_vinh_ben_thuy.png", 4: "loc_04_hang_pac_bo.png",
     5: "loc_05_tan_trao.png", 6: "loc_06_quang_truong_ba_dinh.png",
     7: "loc_07_can_cu_dia_viet_bac.png", 8: "loc_08_long_chao_dien_bien_phu.png",
-    9: "loc_09_dinh_doc_lap.png", 10: "loc_10_cau_hien_luong.png",
+    9: "loc_09_dinh_doc_lap.png",
     11: "loc_11_ha_noi_dien_bien_phu_tren_khong.png",
+}
+
+# Ánh xạ ảnh địa điểm hiện có cho Map B (theo source_location_id = location_id - 80000).
+MAP_B_LOCATION_ASSETS = {
+    1: "locations/loc_01_ben_nha_rong.png",
+    2: "locations/loc_02_huong_cang.png",
+    3: "locations/loc_03_vinh_ben_thuy.png",
+    4: "locations/loc_04_hang_pac_bo.png",
+    5: "locations/loc_05_tan_trao.png",
+    6: "locations/loc_06_quang_truong_ba_dinh.png",
+    7: "locations/loc_07_can_cu_dia_viet_bac.png",
+    8: "locations/loc_08_long_chao_dien_bien_phu.png",
+    9: "locations/loc_09_dinh_doc_lap.png",
+    10: "locations/loc_10_kinh_thanh_hue.png",
+    11: "locations/loc_11_ha_noi_dien_bien_phu_tren_khong.png",
+    12: "locations/loc_12_ban_dao_son_tra.png",
+    13: "locations/loc_13_chien_khu_yen_the.png",
+    14: "locations/loc_14_quang_nam_nhat_ban.png",
+    15: "locations/loc_15_tinh_ly_thai_nguyen.png",
+    16: "locations/loc_16_sai_gon_cho_lon_1926.png",
+    17: "locations/loc_17_quang_chau.png",
+    18: "locations/loc_18_don_yen_bai.png",
+    19: "locations/loc_19_khu_dau_xiao_ha_noi.png",
+}
+
+# Ánh xạ riêng theo source_event_id của Map B cho các sự kiện dùng ảnh riêng hiện có.
+# loc_gia_dinh_sai_gon_1862_1940.png là ảnh BÌA CẢNH Sài Gòn (không phải nhân vật),
+# nên nó nằm trong assets/locations và được dùng nguyên nền cho khung cảnh.
+MAP_B_EVENT_LOCATION_ASSETS = {
+    2: "locations/loc_gia_dinh_sai_gon_1862_1940.png",
+    3: "locations/loc_gia_dinh_sai_gon_1862_1940.png",
+    19: "locations/loc_gia_dinh_sai_gon_1862_1940.png",
 }
 
 EVIDENCE_ASSETS = {
@@ -35,6 +87,50 @@ EVIDENCE_ASSETS = {
     9: "clue_09_chi_thi_pha_tan.png",
     10: "clue_10_co_quyet_chien_quyet_thang.png",
 }
+
+# Số thứ tự clue chuẩn của Map B (source_id = clue_id - 80000) -> ảnh hiện có (30/30).
+MAP_B_EVIDENCE_ASSETS = {
+    1: "clue_01_ban_do_son_tra_1858.png",
+    2: "clue_02_hiep_uoc_nham_tuat_1862.png",
+    3: "clue_03_thanh_guom_binh_tay.png",
+    4: "clue_04_an_trien_patenotre_1884.png",
+    5: "clue_05_chieu_can_vuong_1885.png",
+    6: "clue_06_ong_nhom_yen_the_1887.png",
+    7: "clue_07_hai_ngoai_huyet_thu_1904.png",
+    8: "clue_08_quoc_van_giao_khoa_thu_1907.png",
+    9: "clue_01_the_thuy_thu.png",
+    10: "clue_10_co_nam_binh_phuc_quoc_1917.png",
+    11: "clue_11_bang_tang_phan_chau_trinh_1926.png",
+    12: "clue_12_bao_thanh_nien_1925.png",
+    13: "clue_13_duong_kach_menh_1927.png",
+    14: "clue_03_chanh_cuong_van_tat.png",
+    15: "clue_15_bieu_ngu_yen_bai_1930.png",
+    16: "clue_04_trong_lenh_xo_viet.png",
+    17: "clue_17_luan_cuong_chinh_tri_10_1930.png",
+    18: "clue_18_bao_tin_tuc_1936.png",
+    19: "clue_19_co_do_sao_vang_1940.png",
+    20: "clue_05_cot_moc_108.png",
+    21: "clue_06_nghi_quyet_tw8.png",
+    22: "clue_22_loi_the_vnttgpd_1944.png",
+    23: "clue_07_quan_lenh_so_1.png",
+    24: "clue_24_bang_do_tu_ve_1945.png",
+    25: "clue_08_ban_thao_tuyen_ngon.png",
+    26: "clue_26_toan_quoc_khang_chien_1946.png",
+    27: "clue_09_chi_thi_pha_tan.png",
+    28: "clue_28_mu_nan_dong_khe_1950.png",
+    29: "clue_10_co_quyet_chien_quyet_thang.png",
+    30: "clue_30_co_giai_phong_dinh_doc_lap_1975.png",
+}
+
+
+def resolve_evidence_filename(clue_id):
+    try:
+        cid = int(str(clue_id).split(":")[-1])
+    except (TypeError, ValueError):
+        return None
+    if cid >= 80000:
+        return MAP_B_EVIDENCE_ASSETS.get(cid - 80000)
+    return EVIDENCE_ASSETS.get(cid)
 
 # Bảng màu giả cổ đồng bộ với màn hình bản đồ.
 BACKGROUND = (235, 222, 191)
@@ -57,10 +153,10 @@ class InvestigationScene:
     def __init__(self, investigation_data=None):
         if not pygame.font.get_init():
             pygame.font.init()
-        self.font = pygame.font.SysFont("segoeui,arial,timesnewroman", 21)
-        self.small_font = pygame.font.SysFont("segoeui,arial,timesnewroman", 16)
-        self.small_bold = pygame.font.SysFont("segoeui,arial,timesnewroman", 16, bold=True)
-        self.title_font = pygame.font.SysFont("segoeui,arial,timesnewroman", 28, bold=True)
+        self.font = task5_font(21)
+        self.small_font = task5_font(16)
+        self.small_bold = task5_font(16, bold=True)
+        self.title_font = task5_font(28, bold=True)
 
         self.location = None
         self.message = "Hãy đọc tư liệu và thu thập manh mối lịch sử."
@@ -70,6 +166,8 @@ class InvestigationScene:
         self.selected_clue = None
         self.dialogue_pages = []
         self.dialogue_page = 0
+        self.npc_scroll = 0
+        self.npc_max_scroll = 0
         self.character_image = None
         self.character_asset_path = None
         self.location_image = None
@@ -234,7 +332,28 @@ class InvestigationScene:
             }
         }
 
+    def _crop_to_character(self, image):
+        """Cắt ảnh về đúng vùng có nhân vật (dựa trên kênh alpha).
+
+        Asset nhân vật đã được xóa nền sẵn, nên bbox alpha chính là vùng thân
+        nhân vật. Cắt giúp loại bỏ khoảng trắng thừa để khi scale xuống khung
+        hội thoại, nhân vật không bị nhỏ lại vì phần nền trống.
+        """
+        try:
+            if image.get_width() <= 0 or image.get_height() <= 0:
+                return image
+            # Surface không có kênh alpha thì không xác định được vùng nhân vật.
+            if not image.get_masks()[3]:
+                return image
+            bbox = image.get_bounding_rect()
+            if not bbox or bbox.width <= 0 or bbox.height <= 0:
+                return image
+            return image.subsurface(bbox).copy()
+        except (pygame.error, ValueError):
+            return image
+
     def _load_character_image(self, witness):
+        # Nhân vật chưa có ảnh -> không hiện ảnh nào (tránh hiện nhầm nhân vật khác).
         filename = CHARACTER_ASSETS.get(str(witness or "").strip())
         self.character_image = None
         self.character_asset_path = None
@@ -269,11 +388,35 @@ class InvestigationScene:
     def _load_location_image(self, location):
         self.location_image = None
         self.location_asset_path = None
-        location_id = int(location.get("id", location.get("ma_dia_diem", 0)) or 0)
-        filename = LOCATION_ASSETS.get(location_id)
-        if not filename:
+        if not location:
             return
-        path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "assets", "locations", filename))
+        raw_loc_id = int(location.get("location_id") or location.get("ma_dia_diem") or location.get("id") or 0)
+        is_map_b = bool(
+            location.get("event_id")
+            or location.get("source_event_id")
+            or str(location.get("name", "")).startswith("map_b:")
+            or raw_loc_id >= 80000
+        )
+        assets_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "assets"))
+        if is_map_b:
+            event_sid = int(location.get("source_event_id") or 0)
+            if not event_sid:
+                raw_eid = int(location.get("event_id") or location.get("id") or 0)
+                if raw_eid >= 80000:
+                    event_sid = raw_eid - 80000
+            rel_path = MAP_B_EVENT_LOCATION_ASSETS.get(event_sid)
+            if not rel_path:
+                source_loc_id = raw_loc_id - 80000 if raw_loc_id >= 80000 else raw_loc_id
+                rel_path = MAP_B_LOCATION_ASSETS.get(source_loc_id)
+            if not rel_path:
+                return
+            path = os.path.abspath(os.path.join(assets_dir, *rel_path.split("/")))
+        else:
+            location_id = int(location.get("id", location.get("ma_dia_diem", 0)) or 0)
+            filename = LOCATION_ASSETS.get(location_id)
+            if not filename:
+                return
+            path = os.path.abspath(os.path.join(assets_dir, "locations", filename))
         if not os.path.isfile(path):
             return
         try:
@@ -282,26 +425,26 @@ class InvestigationScene:
         except (pygame.error, OSError):
             self.location_image = None
 
+    def _resolve_clue_image_and_path(self, clue):
+        if not clue:
+            return None, None
+        filename = resolve_evidence_filename(clue.get("id", ""))
+        if not filename:
+            return None, None
+        path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "assets", "evidence", filename))
+        if not os.path.isfile(path):
+            return None, None
+        try:
+            return pygame.image.load(path), path
+        except (pygame.error, OSError):
+            return None, None
+
     def _load_evidence_image(self, clue):
         self.evidence_image = None
         self.evidence_asset_path = None
-        if not clue:
-            return
-        try:
-            clue_id = int(str(clue.get("id", "")).split(":")[-1])
-        except (TypeError, ValueError):
-            return
-        filename = EVIDENCE_ASSETS.get(clue_id)
-        if not filename:
-            return
-        path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "assets", "evidence", filename))
-        if not os.path.isfile(path):
-            return
-        try:
-            self.evidence_image = pygame.image.load(path)
-            self.evidence_asset_path = path
-        except (pygame.error, OSError):
-            self.evidence_image = None
+        image, path = self._resolve_clue_image_and_path(clue)
+        self.evidence_image = image
+        self.evidence_asset_path = path
 
     def set_location(self, location):
         self.location = location
@@ -314,6 +457,9 @@ class InvestigationScene:
         self._scrollbar_state = ()
         self.active_evidence_index = None
         self.selected_clue = None
+        self.evidence_image = None
+        self.evidence_asset_path = None
+        self.evidence_images = {}
         self.evidence_options = {}
         data = self.investigation_data.get(location["name"], {})
         dialogue = data.get("dialogue", "")
@@ -324,9 +470,17 @@ class InvestigationScene:
         lines = self.wrap_text(full_text, max_length=70)
         self.dialogue_pages = [" ".join(lines[i:i + 3]) for i in range(0, len(lines), 3)] or [""]
         self.dialogue_page = 0
+        self.npc_scroll = 0
+        self.npc_max_scroll = 0
         self.event_scroll = 0
         self.journal_scroll = 0
         clues = data.get("clues", [])
+        for clue in clues:
+            clue_id = clue.get("id")
+            if clue_id is not None:
+                image, _ = self._resolve_clue_image_and_path(clue)
+                if image is not None:
+                    self.evidence_images[clue_id] = image
         for index, clue in enumerate(clues):
             # Đảm bảo tên clue đúng không bị trùng hoặc quá chung chung
             correct_name = (clue.get("name") or "").strip()
@@ -605,11 +759,19 @@ class InvestigationScene:
                 self.event_scroll = max(0, self.event_scroll - event.y * 28)
             elif JOURNAL_PANEL_RECT.collidepoint(mouse_pos):
                 self.journal_scroll = max(0, self.journal_scroll - event.y * 28)
+            elif pygame.Rect(70, 300, 660, 84).collidepoint(mouse_pos):
+                self.npc_scroll = max(0, min(self.npc_max_scroll, self.npc_scroll - event.y * 24))
             return
 
         # Ban phim: phim 1-9 thu thap manh moi tuong ung
         if event.type == pygame.KEYDOWN:
             if event.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_RIGHT):
+                if self.npc_max_scroll > 0:
+                    if self.npc_scroll < self.npc_max_scroll:
+                        self.npc_scroll = min(self.npc_max_scroll, self.npc_scroll + 42)
+                    else:
+                        self.npc_scroll = 0
+                    return
                 if self.dialogue_page < len(self.dialogue_pages) - 1:
                     self.dialogue_page += 1
                     return
@@ -677,7 +839,7 @@ class InvestigationScene:
         back_rect = pygame.Rect(screen.get_width() - 205, 38, 145, 42)
         pygame.draw.rect(screen, RED, back_rect, border_radius=8)
         pygame.draw.rect(screen, COPPER, back_rect, 2, border_radius=8)
-        self.draw_text(screen, "← BẢN ĐỒ", back_rect.x + 25, back_rect.y + 11, self.small_bold, WHITE)
+        self.draw_text(screen, "BẢN ĐỒ", back_rect.x + 25, back_rect.y + 11, self.small_bold, WHITE)
 
         if not self.location:
             self.draw_text(
@@ -707,8 +869,9 @@ class InvestigationScene:
         self._draw_cover_image(screen, self.location_image, scene_image_rect)
         # Nhân vật là lớp foreground riêng, đặt trên ảnh cảnh.
         if self.character_image is not None:
-            image = self.character_image.copy()
-            max_size = (150, 105)
+            # Cắt theo vùng alpha để chỉ hiện thân nhân vật, không lấy bìa/nền thừa.
+            image = self._crop_to_character(self.character_image.copy())
+            max_size = (150, 150)
             scale = min(max_size[0] / image.get_width(), max_size[1] / image.get_height(), 1.0)
             if scale < 1.0:
                 image = pygame.transform.smoothscale(image, (round(image.get_width() * scale), round(image.get_height() * scale)))
@@ -744,15 +907,24 @@ class InvestigationScene:
         pygame.draw.rect(screen, GOLD if observe_hover else COPPER, observe_rect, 2, border_radius=7)
         self.draw_text(screen, "QUAN SÁT & ĐIỀU TRA", 813, 416, self.small_bold, WHITE)
 
-        # Hộp thoại trích dẫn lời kể trong khung cảnh trái.
-        npc_panel = pygame.Rect(70, 305, 660, 78)
+        # Hộp thoại trích dẫn lời kể trong khung cảnh trái (hỗ trợ cuộn chuột & thanh trượt).
+        npc_panel = pygame.Rect(70, 300, 660, 84)
         pygame.draw.rect(screen, PARCHMENT, npc_panel, border_radius=10)
         pygame.draw.rect(screen, GOLD, npc_panel, 2, border_radius=10)
-        self.draw_text(screen, str(data.get("witness", "Nhân chứng lịch sử")), 92, 316, self.small_bold, GREEN)
-        page_text = self.dialogue_pages[self.dialogue_page] if self.dialogue_pages else str(data.get("dialogue", ""))
-        self.draw_wrapped(screen, "“" + page_text + "”", pygame.Rect(92, 341, 615, 32), self.small_font, DARK, max_lines=2)
-        if self.dialogue_page < len(self.dialogue_pages) - 1:
-            self.draw_text(screen, "Space / Enter: đọc tiếp", 530, 365, self.small_font, RED)
+        self.draw_text(screen, str(data.get("witness", "Nhân chứng lịch sử")), 92, 307, self.small_bold, GREEN)
+        raw_dialogue = data.get("dialogue", "")
+        if isinstance(raw_dialogue, (list, tuple)):
+            full_dialogue = " ".join(str(line) for line in raw_dialogue)
+        else:
+            full_dialogue = str(raw_dialogue)
+        npc_content = pygame.Rect(92, 330, 608, 48)
+        npc_max = self._scroll_text(screen, f"“{full_dialogue}”", npc_content, self.small_font, DARK, self.npc_scroll)
+        self.npc_max_scroll = npc_max
+        self.npc_scroll = max(0, min(self.npc_scroll, npc_max))
+        npc_track = pygame.Rect(712, npc_content.y, 8, npc_content.height)
+        self._scrollbar(screen, npc_track, npc_max, self.npc_scroll)
+        if npc_max > 0:
+            self.draw_text(screen, "Cuộn chuột / Space để đọc tiếp", 490, 308, self.small_font, RED)
 
         # Quest objectives; each completed objective awards its corresponding clue.
         self.draw_text(
@@ -821,7 +993,22 @@ class InvestigationScene:
             795, 458, self.small_bold, RED
         )
 
-        journal_content = pygame.Rect(795, 492, 235, 158)
+        selected_clue_img = None
+        if self.selected_clue:
+            selected_clue_img = self.evidence_images.get(self.selected_clue.get("id")) or self.evidence_image
+        if self.selected_clue and selected_clue_img is not None:
+            preview_rect = pygame.Rect(795, 494, 235, 78)
+            pygame.draw.rect(screen, WHITE, preview_rect, border_radius=6)
+            pygame.draw.rect(screen, COPPER, preview_rect, 1, border_radius=6)
+            inner_rect = preview_rect.inflate(-6, -6)
+            scale = min(inner_rect.width / selected_clue_img.get_width(), inner_rect.height / selected_clue_img.get_height(), 1.0)
+            scaled_w = max(1, round(selected_clue_img.get_width() * scale))
+            scaled_h = max(1, round(selected_clue_img.get_height() * scale))
+            scaled_img = pygame.transform.smoothscale(selected_clue_img, (scaled_w, scaled_h))
+            screen.blit(scaled_img, scaled_img.get_rect(center=inner_rect.center))
+            journal_content = pygame.Rect(795, 578, 235, 72)
+        else:
+            journal_content = pygame.Rect(795, 492, 235, 158)
         if self.selected_clue:
             journal_text = (
                 "Manh mối: " + str(self.selected_clue.get("name", "")) + "  " +
@@ -836,6 +1023,7 @@ class InvestigationScene:
         self._scrollbar_state = (
             ("event_scroll", pygame.Rect(1043, event_content.y, 8, event_content.height), event_max, self.event_scroll),
             ("journal_scroll", journal_track, journal_max, self.journal_scroll),
+            ("npc_scroll", npc_track, npc_max, self.npc_scroll),
         )
 
         collected_here = sum(

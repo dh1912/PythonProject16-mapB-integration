@@ -109,7 +109,8 @@ class MapBGameplayScene(MapScene):
                 self.hovered = item
         self.npc.draw(screen)
         if self.hovered:
-            label = self.small_font.render(str(self.hovered['source_event_id'])+' · '+self.hovered['display_name'], True, WHITE)
+            step_no = self.locations.index(self.hovered) + 1 if self.hovered in self.locations else self.hovered['source_event_id']
+            label = self.small_font.render(f"{step_no}. {self.hovered['start']} · {self.hovered['display_name']}", True, WHITE)
             rect = label.get_rect(topleft=(panel.x+8, panel.bottom-28))
             pygame.draw.rect(screen, BLUE, rect.inflate(8, 4))
             screen.blit(label, rect)
@@ -133,9 +134,10 @@ class MapBGameplayScene(MapScene):
     def handle_event(self, event):
         self.prepare_markers()
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            if self.settings_button.collidepoint(event.pos):
-                return 'settings'
-            if self.explore_button.collidepoint(event.pos):
+            hud_action = self._hud_action(event.pos)
+            if hud_action is not None:
+                return hud_action
+            if getattr(self, "explore_button", pygame.Rect()).collidepoint(event.pos):
                 return 'explore'
             hits = [r for r in self.locations if math.hypot(event.pos[0]-r['x'], event.pos[1]-r['y'])<=14]
             if hits:

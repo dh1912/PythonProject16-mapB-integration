@@ -13,6 +13,7 @@ if CURRENT_DIR not in sys.path:
     sys.path.insert(0, CURRENT_DIR)
 
 import pygame
+from task5.font_utils import task5_font
 
 from scenes.login_scene import LoginScene
 from scenes.map_b_gameplay_scene import MapBGameplayScene as MapScene
@@ -93,8 +94,8 @@ class Game:
         self.transition_alpha = 255.0
         self.transition_speed = 850.0
         self.previous_scene = "login"
-        self.hint_font = pygame.font.SysFont("segoeui,arial,timesnewroman", 16)
-        self.notice_font = pygame.font.SysFont("segoeui,arial,timesnewroman", 18, bold=True)
+        self.hint_font = task5_font(16)
+        self.notice_font = task5_font(18, bold=True)
 
         # =============================================================
         # 2. GỌI TẦNG DỊCH VỤ / SQL ĐỂ ĐỔ DỮ LIỆU VÀO GAME
@@ -155,6 +156,8 @@ class Game:
         )
         self.settings_scene = DisplaySettingsScene(self.window_size, self.fullscreen)
         self.leaderboard_scene = LeaderboardScene(self.data_service)
+        from scenes.profile_scene import ProfileScene
+        self.profile_scene = ProfileScene()
         self.scene_before_settings = "review"
 
         # Quản lý phiên đăng nhập và tiến độ người chơi
@@ -191,7 +194,12 @@ class Game:
             self._notebook_task=asyncio.create_task(self.data_service.load_notebook_async())
         else:
             self.notebook_scene.load_all_clues()
-        self.inventory_review_scene = InventoryReviewScene(self.notebook_scene, self.review_scene, WIDTH, HEIGHT)
+        collected_ids = set(str(cid) for cid in getattr(self.investigation_scene, "collected_clues", ()))
+        for cset in getattr(getattr(self, "quest_manager", None), "collected_clues", {}).values():
+            collected_ids.update(str(cid) for cid in cset)
+        self.inventory_review_scene = InventoryReviewScene(
+            self.notebook_scene, self.review_scene, WIDTH, HEIGHT, collected_clue_ids=collected_ids
+        )
         self.scene_before_notebook = self.scene
         self.scene = 'inventory_review'
 
@@ -226,6 +234,7 @@ class Game:
         self.current_user = user
         self.score = progress.get("score", 0)
         self.scoring_engine = ScoringEngine(self.score)
+        self.scoring_engine.correct_streak = max(0, int(progress.get("correct_streak", 0)))
         self.review_manager = ReviewManager(user_id=user.get("ma_nguoi_dung", 0), persistent=not self.task5_server_enabled)
         self.review_scene.review_manager = self.review_manager
         self.review_scene.scoring_engine = self.scoring_engine
@@ -252,7 +261,7 @@ class Game:
 
         display_name = user.get("ho_va_ten") or user.get("ten_dang_nhap")
         self.map_scene.player_name = display_name
-        self.map_scene.score = self.score
+        self._sync_score_views()
 
         max_year = progress.get("max_year", 1914)
         if 1914 <= max_year <= 1975:
@@ -269,12 +278,16 @@ class Game:
         self.notice_until = pygame.time.get_ticks() + 2800
 
     def _sync_score_views(self):
-        """Đồng bộ điểm với các Scene; ScoringEngine là nguồn điểm desktop."""
+        """Đồng bộ điểm và chuỗi trả lời đúng với các Scene; ScoringEngine là nguồn điểm desktop."""
         self.score = int(self.scoring_engine.total_score)
+        streak = max(0, int(getattr(self.scoring_engine, "correct_streak", 0)))
         self.map_scene.score = self.score
+        self.map_scene.streak = streak
         self.deduction_scene.score = self.score
+        self.deduction_scene.streak = streak
         if hasattr(self, "task4_scene") and self.task4_scene:
             self.task4_scene.score = self.score
+            self.task4_scene.streak = streak
 
     def award_answer(self, is_correct: bool, elapsed_seconds: float = 0.0, base_points: int = 30):
         """Chấm một đáp án offline duy nhất bằng ScoringEngine."""
@@ -288,6 +301,26 @@ class Game:
         self.last_score_delta = self.scoring_engine.total_score - old
         self._sync_score_views()
         return self.last_score_delta
+
+    def _open_leaderboard(self):
+        user = self.current_user or {}
+        self.leaderboard_scene.current_player_name = user.get("ho_va_ten") or user.get("ten_dang_nhap") or ""
+        self.leaderboard_scene.current_player_score = self.score
+        self.leaderboard_scene.refresh()
+        self.scene = "leaderboard"
+
+    def _open_profile(self):
+        wrong_cnt = len(self.review_manager.questions) if getattr(self, "review_manager", None) else 0
+        total_locs = len(self.map_scene.locations) if getattr(self, "map_scene", None) else 30
+        self.profile_scene.update_data(
+            user=self.current_user,
+            score=self.score,
+            streak=getattr(self.scoring_engine, "correct_streak", 0),
+            completed_count=len(self.completed),
+            total_locations=total_locs,
+            wrong_count=wrong_cnt,
+        )
+        self.scene = "profile"
 
     def open_quit(self):
         """Phim Q: mo man hinh xac nhan thoat tu BAT KY man hinh nao."""
@@ -330,7 +363,8 @@ class Game:
         if sys.platform == 'emscripten' and hasattr(self, '_web_evidence_answers'):
             self._web_evidence_answers = self.investigation_scene.export_official_evidence_answers()
         self.quest_manager.start(location)
-        self.investigation_scene.collected_clues.update(
+        # Only the active event's confirmed clues belong in its investigation UI.
+        self.investigation_scene.collected_clues = set(
             self.quest_manager.collected_clues.get(location["name"], set())
         )
         if self.task5_server_enabled and self.current_user:
@@ -375,8 +409,10 @@ class Game:
             return
 
         self.deduction_scene.score = self.score
+        self.deduction_scene.streak = max(0, int(getattr(self.scoring_engine, "correct_streak", 0)))
         self.deduction_scene.last_score_delta = 0
         self.deduction_scene.set_location(location)
+        self._answer_started_at = time.monotonic()
         self.quest_manager.clues_complete(location)
         self.scene = "deduction"
 
@@ -457,8 +493,10 @@ class Game:
             if event.type == pygame.KEYDOWN and pygame.K_1 <= event.key <= pygame.K_4:
                 choice = event.key-pygame.K_1
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                opt_x = getattr(scene, "_option_x", 250)
+                opt_w = getattr(scene, "_option_w", 780)
                 for index in range(len(scene.questions[scene.question_index]["options"])):
-                    if pygame.Rect(150, 300+index*65, 700, 49).collidepoint(event.pos):
+                    if pygame.Rect(opt_x, 300+index*65, opt_w, 49).collidepoint(event.pos):
                         choice = index
                         break
         if choice is None:
@@ -497,7 +535,13 @@ class Game:
     def apply_deduction_response(self, response, choice):
         """Chỉ tổng điểm server mới được áp dụng trong phiên API."""
         self.scoring_engine.total_score = int(response["total_score"])
+        if "correct_streak" in response:
+            self.scoring_engine.correct_streak = max(0, int(response["correct_streak"]))
+        elif not response.get("correct"):
+            self.scoring_engine.correct_streak = 0
         self.last_score_delta = int(response.get("points_awarded", 0))
+        if hasattr(self, "deduction_scene") and self.deduction_scene:
+            self.deduction_scene.last_score_delta = self.last_score_delta
         self._sync_score_views()
         if not response["correct"]:
             self.deduction_scene.last_answer_correct = False
@@ -549,13 +593,20 @@ class Game:
 
     def _finish_confirmed_quest(self, location, response):
         self.scoring_engine.total_score = int(response['total_score'])
+        bonus = int(response.get('bonus', 0))
+        total_added = max(0, int(getattr(self, 'last_score_delta', 0))) + bonus
+        self.last_score_delta = total_added
+        if hasattr(self, "deduction_scene") and self.deduction_scene:
+            self.deduction_scene.last_score_delta = total_added
+            self.deduction_scene.last_answer_correct = True
         self._sync_score_views()
         # Chỉ cập nhật trạng thái sau response thành công, không phụ thuộc scene hiện hành.
         self.completed.add(location['name'])
         self.quest_manager.completed.add(location['name'])
         self.quest_manager._refresh_unlocks()
         self.map_scene.completed = self.completed
-        self.notify(f"Máy chủ đã xác nhận nhiệm vụ. Thưởng: {response.get('bonus',0)} điểm.")
+        self.notice = ""
+        self.notice_until = 0
 
     def handle_deduction_result(self, result):
         if result == "completed":
@@ -706,6 +757,10 @@ class Game:
                 result["explanation"] = remote.get("explanation", result.get("explanation", ""))
                 result["source"] = remote.get("source", result.get("source", ""))
                 self.scoring_engine.total_score = int(remote["total_score"])
+                if "correct_streak" in remote:
+                    self.scoring_engine.correct_streak = max(0, int(remote["correct_streak"]))
+                elif not result["correct"]:
+                    self.scoring_engine.correct_streak = 0
                 self.last_score_delta = int(remote.get("points_awarded", 0))
                 self._sync_score_views()
             except Exception as exc:
@@ -832,9 +887,9 @@ class Game:
         """Render the antique three-column investigation and history quiz screen."""
         bg, paper, light = (235, 222, 191), (247, 236, 207), (255, 249, 229)
         wood, copper, red, dark, green, gold = (91, 58, 38), (161, 105, 59), (139, 43, 39), (56, 43, 32), (57, 103, 70), (184, 128, 48)
-        title_font = pygame.font.SysFont("segoeui,arial,timesnewroman", 27, bold=True)
-        body = pygame.font.SysFont("segoeui,arial,timesnewroman", 17)
-        bold = pygame.font.SysFont("segoeui,arial,timesnewroman", 16, bold=True)
+        title_font = task5_font(23, bold=True)
+        body = task5_font(17)
+        bold = task5_font(16, bold=True)
         self.screen.fill(bg)
 
         def wrap(value, width, font=body):
@@ -847,9 +902,12 @@ class Game:
             if current: lines.append(current)
             return lines[:4]
 
-        def text(value, x, y, width, color=dark, font=body):
-            for line in wrap(value, width, font):
-                self.screen.blit(font.render(line, True, color), (x, y)); y += font.get_linesize() + 3
+        def text(value, x, y, width, color=dark, font=body, max_lines=4):
+            lines = wrap(value, width, font)
+            for line in lines[:max_lines]:
+                self.screen.blit(font.render(line, True, color), (x, y))
+                y += font.get_linesize() + 3
+            return y
 
         def panel(rect, caption):
             pygame.draw.rect(self.screen, wood, rect.inflate(8, 8), border_radius=14)
@@ -862,6 +920,24 @@ class Game:
         pygame.draw.rect(self.screen, paper, header, border_radius=12)
         pygame.draw.rect(self.screen, copper, header, 2, border_radius=12)
         self.screen.blit(title_font.render("NHIỆM VỤ ĐIỀU TRA & MẢNH GHÉP", True, red), (50, 34))
+
+        from scenes.base_scene import draw_flame_icon, draw_timer_icon, format_mmss
+        elapsed = max(0.0, time.monotonic() - getattr(self, "_answer_started_at", time.monotonic())) if self.task4_quiz_index < 3 else 0.0
+        timer_color = green if elapsed <= 30.0 else (165, 95, 35)
+        timer_pill = pygame.Rect(515, 34, 115, 38)
+        pygame.draw.rect(self.screen, light, timer_pill, border_radius=8)
+        pygame.draw.rect(self.screen, timer_color, timer_pill, 2, border_radius=8)
+        draw_timer_icon(self.screen, timer_pill.left + 20, timer_pill.centery, size=16, color=timer_color)
+        self.screen.blit(bold.render(format_mmss(elapsed), True, timer_color), (timer_pill.left + 38, timer_pill.y + 10))
+
+        streak = max(0, int(getattr(self.scoring_engine, "correct_streak", 0)))
+        streak_pill = pygame.Rect(640, 34, 130, 38)
+        streak_active = streak > 0
+        pygame.draw.rect(self.screen, (255, 245, 226) if streak_active else light, streak_pill, border_radius=8)
+        pygame.draw.rect(self.screen, (242, 92, 24) if streak_active else copper, streak_pill, 2, border_radius=8)
+        draw_flame_icon(self.screen, streak_pill.left + 20, streak_pill.centery, size=20, active=streak_active)
+        self.screen.blit(bold.render(f"Chuỗi: x{streak}", True, (195, 65, 18) if streak_active else dark), (streak_pill.left + 36, streak_pill.y + 10))
+
         self.screen.blit(bold.render(f"ĐIỂM SỐ: {self.score}", True, green), (795, 38))
         self.screen.blit(bold.render(f"MẢNH GHÉP: {self.task4_quiz_index}/3", True, dark), (895, 68))
 
@@ -869,11 +945,11 @@ class Game:
         text("Đối chiếu mảnh ghép và trả lời đủ câu hỏi để xác thực sự kiện lịch sử.", 48, 178, 245)
         location = getattr(self, "current_timeline_location", {}) or {}
         label = location.get("display_name", location.get("name", "Sự kiện lịch sử"))
-        text(f"Sự kiện: {label}", 48, 260, 245, green, bold)
-        text("1. Đọc tư liệu và nhận diện mốc thời gian.", 48, 315, 245)
-        text("2. Ghép đúng trình tự các mảnh chứng cứ.", 48, 375, 245)
-        text("3. Gửi đáp án để nhận mảnh ghép tiếp theo.", 48, 435, 245)
-        text("Trạng thái: đang xác thực", 48, 525, 245, red, bold)
+        text(f"Sự kiện: {label}", 48, 260, 245, green, bold, max_lines=4)
+        text("1. Đọc tư liệu và nhận diện mốc thời gian.", 48, 365, 245)
+        text("2. Ghép đúng trình tự các mảnh chứng cứ.", 48, 425, 245)
+        text("3. Gửi đáp án để nhận mảnh ghép tiếp theo.", 48, 485, 245)
+        text("Trạng thái: đang xác thực", 48, 570, 245, red, bold)
 
         panel(pygame.Rect(330, 128, 390, 500), "MẢNH GHÉP / VĂN KIỆN")
         clues = list(self.task4_inventory.clues.values()) if getattr(self, "task4_inventory", None) else []
@@ -881,35 +957,55 @@ class Game:
             y = 205 + i * 88; rect = pygame.Rect(350, y, 350, 70)
             pygame.draw.rect(self.screen, light, rect, border_radius=8); pygame.draw.rect(self.screen, copper, rect, 1, border_radius=8)
             clue = clues[i] if i < len(clues) else None
-            text(f"Mảnh ghép #{i + 1}: {clue.title if clue else 'Tư liệu lịch sử'}", 363, y + 8, 320, red, bold)
-            text(clue.detail if clue else "Hiện vật / văn kiện đang chờ xác thực.", 363, y + 32, 320)
+            card_title = f"#{i + 1}: {clue.title if clue else 'Tư liệu lịch sử'}"
+            detail = clue.detail if clue else "Tư liệu đang chờ xác thực."
+            previous_clip = self.screen.get_clip()
+            self.screen.set_clip(rect.inflate(-12, -6))
+            next_y = text(card_title, 363, y + 5, 320, red, bold, max_lines=2)
+            detail_font = task5_font(13)
+            available = max(0, (rect.bottom - next_y - 3) // (detail_font.get_linesize() + 3))
+            if available:
+                detail_lines = wrap(detail, 320, detail_font)
+                visible = detail_lines[:available]
+                if len(detail_lines) > available:
+                    visible[-1] = visible[-1].rstrip()
+                    while visible[-1] and detail_font.size(visible[-1] + "...")[0] > 320:
+                        visible[-1] = visible[-1][:-1]
+                    visible[-1] += "..."
+                for line in visible:
+                    self.screen.blit(detail_font.render(line, True, dark), (363, next_y))
+                    next_y += detail_font.get_linesize() + 3
+            self.screen.set_clip(previous_clip)
 
         panel(pygame.Rect(736, 128, 316, 500), "CÂU HỎI TRẮC NGHIỆM")
         if self.task4_quiz_index < 3:
             question = self.task4_questions.questions[self.task4_quiz_index]
             text(f"Câu {self.task4_quiz_index + 1}/3", 755, 178, 270, red, bold)
-            text(question["question"], 755, 212, 270, dark, bold)
+            text(question["question"], 755, 205, 270, dark, bold, max_lines=4)
             for index, option in enumerate(question["options"][:4]):
                 rect = pygame.Rect(755, 305 + index * 55, 278, 42)
                 option_color = green if index == self.task4_selected_option else light
                 pygame.draw.rect(self.screen, option_color, rect, border_radius=7); pygame.draw.rect(self.screen, copper, rect, 1, border_radius=7)
-                text(f"{chr(65 + index)}. {option}", rect.x + 12, rect.y + 11, 250)
+                text(f"{chr(65 + index)}. {option}", rect.x + 10, rect.y + 3, 258, light if index == self.task4_selected_option else dark, task5_font(14), max_lines=2)
             button = pygame.Rect(755, 540, 278, 42)
             pygame.draw.rect(self.screen, green, button, border_radius=8)
             self.screen.blit(bold.render("NHẬN MẢNH GHÉP", True, light), (790, 553))
         else:
-            text(f"Quest {label} hoàn thành!", 755, 190, 270, green, bold)
-            text(f"Điểm bài quiz: {self.task4_questions.score}", 755, 245, 270)
-            text("Đã xác thực đủ câu hỏi và mở khóa vùng tiếp theo.", 755, 300, 270)
+            text("Nhiệm vụ hoàn thành!", 755, 190, 270, green, bold)
+            text(label, 755, 225, 270, green, bold)
+            text(f"Tổng điểm: {self.score}", 755, 350, 270)
+            text("Đã xác thực câu hỏi và mở khóa tiến độ.", 755, 385, 270)
+            pygame.draw.rect(self.screen, green, pygame.Rect(755, 540, 278, 42), border_radius=8)
+            text("VỀ BẢN ĐỒ", 830, 550, 200, light, bold)
         text(self.task4_feedback or "Chọn A-D hoặc nhấn phím 1-4 để gửi câu trả lời.", 48, 645, 980, dark, body)
 
     def draw_task4_quiz(self):
         """Render the three-question review phase within the current scene manager."""
         self.screen.fill((245, 239, 220))
-        font = pygame.font.SysFont("segoeui,arial,timesnewroman", 25, bold=True)
-        score_font = pygame.font.SysFont("segoeui,arial,timesnewroman", 22, bold=True)
-        bonus_font = pygame.font.SysFont("segoeui,arial,timesnewroman", 16, bold=True)
-        body = pygame.font.SysFont("segoeui,arial,timesnewroman", 19)
+        font = task5_font(25, bold=True)
+        score_font = task5_font(22, bold=True)
+        bonus_font = task5_font(16, bold=True)
+        body = task5_font(19)
 
         title_text = getattr(self, "current_timeline_config", {}).get("title", "ÔN TẬP SỬ LIỆU - PÁC BÓ 1941") if hasattr(self, "current_timeline_config") else "ÔN TẬP SỬ LIỆU - PÁC BÓ 1941"
         title = font.render(title_text, True, (180, 35, 45))
@@ -972,6 +1068,35 @@ class Game:
     # =================================================================
     # XU LY SU KIEN
     # =================================================================
+    def logout_to_login(self):
+        """End the account session and reset the login UI."""
+        deduction = getattr(self, "_deduction_task", None)
+        if deduction is not None:
+            deduction.cancel()
+            self._deduction_task = None
+        task = getattr(self, "_browser_quiz_task", None)
+        if task is not None:
+            task.cancel()
+            self._browser_quiz_task = None
+        self._browser_quiz_result = None
+        if self.review_scene.pending is not None:
+            self.review_scene.pending[0].cancel()
+            self.review_scene.pending = None
+        if self.task5_server_enabled:
+            self.data_service.logout()
+        self.current_user = None
+        self.scoring_engine = ScoringEngine()
+        self.score = 0
+        self.guest_session_id = uuid.uuid4().hex
+        self.review_manager = ReviewManager(guest_id=self.guest_session_id, persistent=not self.task5_server_enabled)
+        self.review_scene.review_manager = self.review_manager
+        self.review_scene.scoring_engine = self.scoring_engine
+        self.review_scene.retry_submitter = None
+        self._sync_score_views()
+        self.scene = "login"
+        self.login_scene.reset_form()
+
+
     def handle_event(self, event):
         # Window lifecycle events must bypass fades and every scene/modal router.
         # run/run_async retain responsibility for pygame.quit() and shutdown.
@@ -986,9 +1111,11 @@ class Game:
                 event=pygame.event.Event(event.type,{**event.dict,'pos':pos})
             result = self.inventory_review_scene.handle_event(event)
             if result == 'back':
-                self.scene = self.scene_before_notebook
-            elif result == 'bookmark' and self.notebook_scene.current_clue:
-                self.notebook_scene.bookmarked.add(self.notebook_scene.current_clue['ma_manh_moi'])
+                self.scene = getattr(self, 'scene_before_notebook', 'map')
+            elif result == 'map':
+                self.scene = 'map'
+            # InventoryReviewScene đã tự toggle notebook.bookmarked (raw id + str id).
+            # Không add lại ở đây: nếu không, nút "BỎ ĐÁNH DẤU" sẽ bị thêm lại ngay.
             return
         if event.type == pygame.KEYDOWN and event.key == pygame.K_n and self.scene in ('map','investigation','review'):
             self.open_clue_notebook()
@@ -1027,6 +1154,17 @@ class Game:
                 max(0, min(HEIGHT - 1, int((event.pos[1] - offset_y) / scale))),
             )
             event = pygame.event.Event(event.type, {**event.dict, "pos": logical_pos})
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if self.scene == "map" and pygame.Rect(586, 486, 180, 44).collidepoint(event.pos):
+                self.logout_to_login()
+                return
+            if self.scene == "investigation" and pygame.Rect(1080, 200, 170, 44).collidepoint(event.pos):
+                self.open_deduction()
+                return
+        if self.scene == "investigation" and event.type in (
+                pygame.MOUSEMOTION, pygame.MOUSEBUTTONUP, pygame.MOUSEWHEEL):
+            self.investigation_scene.handle_event(event)
+            return
         # Atlas B is read-only and isolated from the quest state machine.
         if self.scene == "history_atlas":
             if self.history_atlas.handle_event(event) == "back":
@@ -1040,6 +1178,18 @@ class Game:
             from task3.map_b_atlas import HistoryAtlas
             self.history_atlas = HistoryAtlas()
             self.scene = "history_atlas"
+            return
+        if self.scene == "map" and (
+            event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and
+            pygame.Rect(586, 428, 180, 48).collidepoint(event.pos)
+        ):
+            self.open_clue_notebook()
+            return
+        if self.scene == "investigation" and (
+            event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and
+            pygame.Rect(1080, 145, 170, 44).collidepoint(event.pos)
+        ):
+            self.open_clue_notebook()
             return
 
         # ---------------- MÀN HÌNH ĐĂNG NHẬP ----------------
@@ -1084,8 +1234,21 @@ class Game:
                     self.current_user.get("max_year", 1914), self.score, self.completed)
                 if not ok:
                     self.notify(f"Chưa lưu được điểm ôn tập: {message}")
-            if result == "map":
+            if result in ("map", "profile"):
+                if result == "profile":
+                    self._open_profile()
+                else:
+                    self.scene = "map"
+            return
+
+        if self.scene == "profile":
+            res = self.profile_scene.handle_event(event)
+            if res == "map":
                 self.scene = "map"
+            elif res == "review":
+                self.review_scene.return_scene = "profile"
+                self.review_scene.scoring_engine = self.scoring_engine
+                self.scene = "review"
             return
 
         if self.scene == "leaderboard":
@@ -1133,31 +1296,7 @@ class Game:
 
             # Đăng xuất tài khoản
             if key_is(event, "l") and self.scene == "map":
-                deduction = getattr(self, "_deduction_task", None)
-                if deduction is not None:
-                    deduction.cancel()
-                    self._deduction_task = None
-                task = getattr(self, "_browser_quiz_task", None)
-                if task is not None:
-                    task.cancel()
-                    self._browser_quiz_task = None
-                self._browser_quiz_result = None
-                if self.review_scene.pending is not None:
-                    self.review_scene.pending[0].cancel()
-                    self.review_scene.pending = None
-                if self.task5_server_enabled:
-                    self.data_service.logout()
-                self.current_user = None
-                self.scoring_engine = ScoringEngine()
-                self.score = 0
-                self.guest_session_id = uuid.uuid4().hex
-                self.review_manager = ReviewManager(guest_id=self.guest_session_id, persistent=not self.task5_server_enabled)
-                self.review_scene.review_manager = self.review_manager
-                self.review_scene.scoring_engine = self.scoring_engine
-                self.review_scene.retry_submitter = None
-                self._sync_score_views()
-                self.scene = "login"
-                self.login_scene.switch_mode("login")
+                self.logout_to_login()
                 return
 
             # Mở phòng Ôn tập sử liệu (Task 5)
@@ -1194,15 +1333,18 @@ class Game:
             elif typed in ("d", "đ"):
                 self.open_deduction()
             elif typed == "l" and self.scene == "map":
-                self.scene = "login"
-                self.login_scene.switch_mode("login")
+                self.logout_to_login()
             return
 
         # ---------------- CHUỘT ----------------
         if event.type == pygame.MOUSEBUTTONDOWN:
             if self.scene == "map":
                 result = self.map_scene.handle_event(event)
-                if result == "settings":
+                if result == "leaderboard":
+                    self._open_leaderboard()
+                elif result == "profile":
+                    self._open_profile()
+                elif result == "settings":
                     self.scene_before_settings = "map"
                     if not self.fullscreen and self.window_size in self.settings_scene.RESOLUTIONS:
                         self.settings_scene.resolution = self.window_size
@@ -1342,7 +1484,7 @@ class Game:
     def draw(self):
         if self.scene == 'inventory_review':
             self.inventory_review_scene.draw(self.screen)
-        if self.scene == "login":
+        elif self.scene == "login":
             self.login_scene.draw(self.screen)
 
         elif self.scene == "map":
@@ -1351,12 +1493,25 @@ class Game:
             pygame.draw.rect(self.screen, (91, 58, 38), atlas_button, border_radius=8)
             label = self.hint_font.render("30 SỰ KIỆN (M)", True, (255, 249, 229))
             self.screen.blit(label, label.get_rect(center=atlas_button.center))
-            self.draw_hint("ENTER: Điều tra | D: Suy luận | R: Ôn tập (Task 5) | L: Đăng xuất | Q: Thoát", 210, 678)
+            bag_button = pygame.Rect(586, 428, 180, 48)
+            pygame.draw.rect(self.screen, (57, 103, 70), bag_button, border_radius=8)
+            pygame.draw.rect(self.screen, (212, 160, 23), bag_button, 2, border_radius=8)
+            bag_label = self.hint_font.render("TÚI ĐỒ (N)", True, (255, 249, 229))
+            self.screen.blit(bag_label, bag_label.get_rect(center=bag_button.center))
+            logout_button = pygame.Rect(586, 486, 180, 44)
+            pygame.draw.rect(self.screen, (175, 35, 45), logout_button, border_radius=8)
+            logout_label = self.hint_font.render("Đăng xuất (L)", True, (255, 249, 229))
+            self.screen.blit(logout_label, logout_label.get_rect(center=logout_button.center))
+            self.draw_hint("ENTER: Điều tra | D: Suy luận | N: Túi đồ | R: Ôn tập | M: 30 sự kiện | L: Đăng xuất | Q: Thoát", 140, 678)
 
         elif self.scene == "history_atlas":
             self.history_atlas.draw(self.screen, self.delta_time)
 
         elif self.scene == "review":
+            self.review_scene.location_labels = {
+                loc["name"]: loc.get("display_name", loc["name"])
+                for loc in self.game_data["locations"]
+            }
             self.review_scene.draw(self.screen)
 
         elif self.scene == "settings":
@@ -1365,20 +1520,38 @@ class Game:
         elif self.scene == "leaderboard":
             self.leaderboard_scene.draw(self.screen)
 
+        elif self.scene == "profile":
+            self.profile_scene.draw(self.screen)
+
         elif self.scene == "investigation":
             self.investigation_scene.draw(self.screen)
+            bag_button = pygame.Rect(1080, 145, 170, 44)
+            pygame.draw.rect(self.screen, (57, 103, 70), bag_button, border_radius=8)
+            pygame.draw.rect(self.screen, (212, 160, 23), bag_button, 2, border_radius=8)
+            bag_label = self.hint_font.render("TÚI ĐỒ (N)", True, (255, 249, 229))
+            self.screen.blit(bag_label, bag_label.get_rect(center=bag_button.center))
+            deduction_button = pygame.Rect(1080, 200, 170, 44)
+            ready = self.investigation_scene.is_complete()
+            pygame.draw.rect(self.screen, (57, 103, 70) if ready else (120, 110, 95), deduction_button, border_radius=8)
+            deduction_label = self.hint_font.render("Suy luận (D)", True, (255, 249, 229))
+            self.screen.blit(deduction_label, deduction_label.get_rect(center=deduction_button.center))
             self.draw_hint(
-                "Chọn nhiệm vụ rồi đối chiếu bằng chứng: 1-3 | ESC: Đóng / quay lại | Q: Thoát",
-                210, 678
+                "Chọn nhiệm vụ hoặc phím 1-9 | N: Túi đồ | D: Suy luận | ESC: Quay lại | Q: Thoát",
+                170, 678
             )
 
         elif self.scene == "deduction":
+            if not getattr(self.deduction_scene, "finished", False):
+                self.deduction_scene.elapsed_seconds = max(
+                    0.0, time.monotonic() - getattr(self, "_answer_started_at", time.monotonic())
+                )
+            self.deduction_scene.streak = max(0, int(getattr(self.scoring_engine, "correct_streak", 0)))
             self.deduction_scene.draw(self.screen)
             # Scene deduction đã có footer; không vẽ đè hướng dẫn timeline lên đó.
 
         elif self.scene == "task4_timeline":
             self.task4_scene.draw(self.screen)
-            self.draw_hint("Kéo thả / Click: Đổi chỗ | Chuột phải / [×]: Gỡ ô | Nút 'Đặt lại': Xóa hết | ENTER: Kiểm tra | ESC: Bản đồ", 100, 680)
+            self.draw_hint("Kéo thả mảnh ghép | R: Đặt lại | ENTER: Kiểm tra | ESC: Quay lại", 100, 680)
 
         elif self.scene == "task4_quiz":
             self.draw_task4_quiz_mod()

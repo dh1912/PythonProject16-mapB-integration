@@ -1,4 +1,5 @@
 import pygame
+from task5.font_utils import task5_font
 import asyncio
 import sys
 from services.game_data_service import game_data_service
@@ -86,11 +87,11 @@ class LoginScene:
     def __init__(self, data_service=None):
         self.data_service = data_service or game_data_service
         # Fonts (Hỗ trợ tiếng Việt UTF-8 chuẩn trên Windows)
-        self.title_font = pygame.font.SysFont("segoeui,arial,timesnewroman", 28, bold=True)
-        self.sub_font = pygame.font.SysFont("segoeui,arial,timesnewroman", 18)
-        self.font = pygame.font.SysFont("segoeui,arial,timesnewroman", 20)
-        self.small_font = pygame.font.SysFont("segoeui,arial,timesnewroman", 15)
-        self.bold_font = pygame.font.SysFont("segoeui,arial,timesnewroman", 17, bold=True)
+        self.title_font = task5_font(28, bold=True)
+        self.sub_font = task5_font(18)
+        self.font = task5_font(20)
+        self.small_font = task5_font(15)
+        self.bold_font = task5_font(17, bold=True)
 
         self.mode = "login"  # "login" hoặc "register"
         self.message = ""
@@ -154,6 +155,19 @@ class LoginScene:
             self.input_reg_pass.active = False
             self.input_reg_name.active = False
             self.btn_submit.y = 435
+
+    def reset_form(self):
+        """Clear all account data and require a fresh focus after logout."""
+        if self.auth_task is not None:
+            self.auth_task.cancel()
+            self.auth_task = None
+        self.switch_mode("login")
+        for box in (self.input_login_user, self.input_login_pass,
+                    self.input_reg_user, self.input_reg_pass, self.input_reg_name):
+            box.text = ""
+            box.active = False
+        self.message = ""
+        self.message_color = RED
 
     def do_login(self):
         username = self.input_login_user.text.strip()
@@ -318,10 +332,10 @@ class LoginScene:
         mouse_pos = pygame.mouse.get_pos()
 
         # 1. TIÊU ĐỀ TRANG TRỌNG
-        title = self.title_font.render("GAME LỊCH SỬ VIỆT NAM (1914 - 1954)", True, RED)
+        title = self.title_font.render("GAME LỊCH SỬ VIỆT NAM (1858 - 1975)", True, RED)
         screen.blit(title, (screen.get_width() // 2 - title.get_width() // 2, 35))
 
-        subtitle = self.sub_font.render("Hệ Thống Xác Thực Người Chơi & Lưu Trữ Tiến Trình", True, DARK)
+        subtitle = self.sub_font.render("Hệ thống xác thực người chơi và lưu tiến độ", True, DARK)
         screen.blit(subtitle, (screen.get_width() // 2 - subtitle.get_width() // 2, 75))
 
         # 2. KHUNG NỀN THẺ (CARD CONTAINER)

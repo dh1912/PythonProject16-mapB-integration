@@ -1,6 +1,7 @@
 """Read-only B atlas; quest/progress IDs remain owned by the original A map."""
 import os
 import pygame
+from task5.font_utils import task5_font
 from task3.map_b_catalog import CATALOG
 from task3.map_b_npc import EVENT_PIXEL_COORDS, EVENT_OFFSET, MapExplorerNPC
 
@@ -27,8 +28,8 @@ class HistoryAtlas:
     def __init__(self):
         self.events = build_markers()
         self.index = 0
-        self.font = pygame.font.SysFont('segoeui,arial', 17)
-        self.bold = pygame.font.SysFont('segoeui,arial', 19, bold=True)
+        self.font = task5_font(17)
+        self.bold = task5_font(19, bold=True)
         self.year = 1858
         self.dragging = False
         raw = pygame.image.load(os.path.join(os.path.dirname(__file__), '..', 'bando_b.jpg'))
@@ -115,7 +116,7 @@ class HistoryAtlas:
             self.text(screen,line,748,y);y+=21
         y=max(y+10,490)
         for line in self.wrap('Nguồn: '+e['nguon_trich_dan'],490)[:4]: self.text(screen,line,748,y);y+=19
-        self.button(screen,self.BACK,'← Nhiệm vụ (Esc)');self.button(screen,self.PREV,'← Trước');self.button(screen,self.NEXT,'Sau →')
+        self.button(screen,self.BACK,'Nhiệm vụ (Esc)');self.button(screen,self.PREV,'Trước');self.button(screen,self.NEXT,'Sau')
         pygame.draw.line(screen,(161,105,59),(self.SLIDER.left,self.SLIDER.centery),(self.SLIDER.right,self.SLIDER.centery),5)
         x=round(self.SLIDER.left+(self.year-1858)/117*self.SLIDER.width)
         pygame.draw.circle(screen,(139,43,39),(x,self.SLIDER.centery),8)

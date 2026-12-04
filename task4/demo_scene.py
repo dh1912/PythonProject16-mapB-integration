@@ -1,4 +1,4 @@
-﻿"""Standalone Demo Launcher for Task 4: Quest FSM, Evidence Timeline & History Quiz.
+"""Standalone Demo Launcher for Task 4: Quest FSM, Evidence Timeline & History Quiz.
 
 Thực thi độc lập bằng lệnh:
     python -m task4.demo_scene
@@ -8,6 +8,7 @@ Phù hợp để trình chiếu báo cáo đồ án Task 4 (Slide 9).
 import sys
 import os
 import pygame
+from task5.font_utils import task5_font
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.abspath(os.path.join(CURRENT_DIR, ".."))
@@ -55,9 +56,9 @@ def run_demo():
     feedback_text = "Keo manh moi ben trai tha vao o ben phai. Nhan ENTER de xac thuc!"
     feedback_color = (180, 35, 45)
 
-    font_title = pygame.font.SysFont("segoeui,arial,timesnewroman", 24, bold=True)
-    font_body = pygame.font.SysFont("segoeui,arial,timesnewroman", 18)
-    font_small = pygame.font.SysFont("segoeui,arial,timesnewroman", 15)
+    font_title = task5_font(24, bold=True)
+    font_body = task5_font(18)
+    font_small = task5_font(15)
 
     running = True
     while running:

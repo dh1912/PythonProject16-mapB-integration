@@ -139,11 +139,12 @@ def load_progress(user_id: int):
     if not row: raise RepositoryError("Không tìm thấy tiến độ người chơi.")
     try: completed = json.loads(row.get("danh_sach_dia_diem_da_mo") or "[]")
     except (TypeError, ValueError): completed = []
-    try: task4 = json.loads(row.get("du_lieu_nhiem_vu") or "{}")
-    except (TypeError, ValueError): task4 = {}
+    try: raw_task4 = json.loads(row.get("du_lieu_nhiem_vu") or "{}")
+    except (TypeError, ValueError): raw_task4 = {}
+    correct_streak = max(0, int(raw_task4.get("_task5", {}).get("correct_streak", 0))) if isinstance(raw_task4, dict) else 0
     # Không gửi khóa server _task5 ra client để lần lưu sau không ghi trả nhầm.
-    task4 = {str(key): value for key, value in task4.items() if str(key).isdigit() and isinstance(value, dict)} if isinstance(task4, dict) else {}
-    return {"score": int(row.get("diem_tri_thuc") or 0), "current_loc_id": int(row.get("ma_dia_diem_hien_tai") or 1), "max_year": int(row.get("nam_mo_khoa_cao_nhat") or 1914), "completed": completed, "task4": task4}
+    task4 = {str(key): value for key, value in raw_task4.items() if str(key).isdigit() and isinstance(value, dict)} if isinstance(raw_task4, dict) else {}
+    return {"score": int(row.get("diem_tri_thuc") or 0), "current_loc_id": int(row.get("ma_dia_diem_hien_tai") or 1), "max_year": int(row.get("nam_mo_khoa_cao_nhat") or 1914), "completed": completed, "task4": task4, "correct_streak": correct_streak}
 
 
 def save_progress(user_id: int, current_loc_id: int, max_year: int, completed: list[str], task4: dict[str, Any]):
@@ -426,7 +427,8 @@ def submit_answer(user_id: int, question_id: str, choice: int, seconds: float, s
                     state['_task5'] = {'correct_streak': 0}
                     c.execute('UPDATE tien_do_choi SET du_lieu_nhiem_vu=? WHERE ma_nguoi_dung=?', (json.dumps(state,ensure_ascii=False),user_id))
                 rank = engine.calculate_rank(score)
-                response = {"correct": correct, "duplicate": True, "points_awarded": 0, "total_score": score, "rank": rank, "rank_title": engine.TITLES[rank], "explanation": q["explanation"], "source": q["source"]}
+                streak_now = 0 if not correct else engine.correct_streak
+                response = {"correct": correct, "duplicate": True, "points_awarded": 0, "total_score": score, "correct_streak": streak_now, "rank": rank, "rank_title": engine.TITLES[rank], "explanation": q["explanation"], "source": q["source"]}
                 if session_id:
                     c.execute('UPDATE question_sessions SET response_json=?,submitted_choice=? WHERE session_id=?',(json.dumps(response),choice,session_id))
                 conn.commit()
@@ -442,7 +444,7 @@ def submit_answer(user_id: int, question_id: str, choice: int, seconds: float, s
         state["_task5"] = {"correct_streak": engine.correct_streak}
         c.execute("UPDATE tien_do_choi SET diem_tri_thuc=?,du_lieu_nhiem_vu=? WHERE ma_nguoi_dung=?", (engine.total_score, json.dumps(state, ensure_ascii=False), user_id))
         rank = engine.calculate_rank(engine.total_score)
-        response = {"correct": correct, "duplicate": False, "points_awarded": delta, "total_score": engine.total_score, "rank": rank, "rank_title": engine.TITLES[rank], "explanation": q["explanation"], "source": q["source"]}
+        response = {"correct": correct, "duplicate": False, "points_awarded": delta, "total_score": engine.total_score, "correct_streak": engine.correct_streak, "rank": rank, "rank_title": engine.TITLES[rank], "explanation": q["explanation"], "source": q["source"]}
         if session_id:
             c.execute('UPDATE question_sessions SET response_json=?,submitted_choice=? WHERE session_id=?',(json.dumps(response),choice,session_id))
         conn.commit()

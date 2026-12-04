@@ -241,7 +241,7 @@ CATALOG = {'locations': [{'ma_dia_diem': 1,
              'ma_dia_diem': 13,
              'ten_su_kien': 'Khởi nghĩa nông dân Yên Thế do Hoàng Hoa Thám lãnh đạo',
              'nam_dien_ra': 1887,
-             'ngay_thang_chi_tiet': '1887 - 1913',
+             'ngay_thang_chi_tiet': '1884 - 1913',
              'thoi_ky': '1858 - 1918',
              'tom_tat_dien_bien': 'Khởi nghĩa nổ ra từ năm 1884 tại vùng núi rừng hiểm trở Yên Thế. Từ năm 1892, '
                                   'dưới sự chỉ huy mưu trí của Đề Thám, nghĩa quân đã dùng lối đánh du kích linh '
@@ -294,7 +294,7 @@ CATALOG = {'locations': [{'ma_dia_diem': 1,
              'ten_su_kien': 'Nguyễn Tất Thành ra đi tìm đường cứu nước từ Bến Nhà Rồng',
              'nam_dien_ra': 1911,
              'ngay_thang_chi_tiet': '05/06/1911',
-             'thoi_ky': '1858 - 1930',
+             'thoi_ky': '1858 - 1918',
              'tom_tat_dien_bien': 'Ngày 5/6/1911, người thanh niên yêu nước Nguyễn Tất Thành lấy tên Văn Ba xuống '
                                   'con tàu Đô đốc Latouche-Tréville rời bến cảng Nhà Rồng (Sài Gòn) sang phương '
                                   'Tây. Người quyết tâm tìm hiểu những gì ẩn giấu đằng sau khẩu hiệu "Tự do - '
@@ -471,20 +471,19 @@ CATALOG = {'locations': [{'ma_dia_diem': 1,
                                 'quần chúng nhân dân thành thị và nông thôn.'},
             {'ma_su_kien': 19,
              'ma_dia_diem': 1,
-             'ten_su_kien': 'Khởi nghĩa Bắc Sơn và Khởi nghĩa Nam Kỳ bùng nổ',
+             'ten_su_kien': 'Khởi nghĩa Nam Kỳ bùng nổ',
              'nam_dien_ra': 1940,
-             'ngay_thang_chi_tiet': '27/09/1940 & 23/11/1940',
+             'ngay_thang_chi_tiet': '23/11/1940',
              'thoi_ky': '1930 - 1945',
-             'tom_tat_dien_bien': 'Khi phát xít Nhật xâm lược Đông Dương, nhân dân Bắc Sơn đã nổi dậy đánh chiếm '
-                                  'đồn Mỏ Nhài ngày 27/9/1940, thành lập Đội du kích Bắc Sơn. Tiếp đó đêm 22 rạng '
-                                  '23/11/1940, Khởi nghĩa Nam Kỳ bùng nổ rung chuyển khắp Nam Bộ. Lá cờ đỏ sao '
-                                  'vàng năm cánh lần đầu tiên xuất hiện trong các cuộc tuần hành.',
+             'tom_tat_dien_bien': 'Tiếp nối khí thế của Khởi nghĩa Bắc Sơn (27/9/1940), đêm 22 rạng ngày 23/11/1940, '
+                                  'Khởi nghĩa Nam Kỳ bùng nổ rung chuyển khắp Nam Bộ. Lá cờ đỏ sao vàng năm cánh lần '
+                                  'đầu tiên xuất hiện trong các cuộc tuần hành.',
              'nguon_trich_dan': 'Lịch sử Nam Bộ kháng chiến, Tập 1 (1945 - 1954), Hội đồng chỉ đạo biên soạn Lịch '
                                 'sử Nam Bộ kháng chiến, NXB Chính trị quốc gia Sự thật (2011); Phần mở đầu: Khởi '
                                 'nghĩa Nam Kỳ và sự ra đời của lá cờ đỏ sao vàng, tr. 95-108.',
              'ma_nguon': 19,
              'ma_moc': 19,
-             'nhan_vat_chinh': 'Chu Văn Tấn, Phan Đăng Lưu, Nguyễn Thị Minh Khai',
+             'nhan_vat_chinh': 'Phan Đăng Lưu, Nguyễn Thị Minh Khai, Võ Văn Tần',
              'y_nghia_lich_su': 'Tiếng súng báo hiệu thời kỳ đấu tranh vũ trang giải phóng dân tộc mới, khai sinh '
                                 'biểu tượng Quốc kỳ thiêng liêng.'},
             {'ma_su_kien': 20,

@@ -1,5 +1,6 @@
 """Màn hình 2D giả cổ cho nhiệm vụ điều tra và mảnh ghép."""
 import pygame
+from task5.font_utils import task5_font
 
 BG, PAPER, LIGHT = (235,222,191), (247,236,207), (255,249,229)
 WOOD, COPPER, RED, DARK, GREEN, GOLD = (91,58,38), (161,105,59), (139,43,39), (56,43,32), (57,103,70), (184,128,48)
@@ -7,10 +8,10 @@ WOOD, COPPER, RED, DARK, GREEN, GOLD = (91,58,38), (161,105,59), (139,43,39), (5
 class TimelineScene:
     def __init__(self, inventory, board):
         self.inventory, self.board, self.score = inventory, board, 0
-        self.font = pygame.font.SysFont("segoeui,arial,timesnewroman", 20)
-        self.small_font = pygame.font.SysFont("segoeui,arial,timesnewroman", 16)
-        self.title_font = pygame.font.SysFont("segoeui,arial,timesnewroman", 28, bold=True)
-        self.bold_font = pygame.font.SysFont("segoeui,arial,timesnewroman", 17, bold=True)
+        self.font = task5_font(20)
+        self.small_font = task5_font(16)
+        self.title_font = task5_font(28, bold=True)
+        self.bold_font = task5_font(17, bold=True)
         self.drag_source = None
         self.left_panel = pygame.Rect(28,128,286,500)
         self.middle_panel = pygame.Rect(330,128,390,500)

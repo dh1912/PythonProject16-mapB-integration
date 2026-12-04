@@ -1,3 +1,4 @@
 -r requirements-server.txt
 pygame-ce
 playwright
+httpx2

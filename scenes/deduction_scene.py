@@ -1,5 +1,6 @@
 
 import pygame
+from task5.font_utils import task5_font
 
 BACKGROUND = (245, 239, 220)
 RED = (180, 35, 45)
@@ -131,13 +132,15 @@ class DeductionScene:
     """
 
     def __init__(self, questions=None):
-        self.font = pygame.font.SysFont("segoeui,arial,timesnewroman", 21)
-        self.small_font = pygame.font.SysFont("segoeui,arial,timesnewroman", 16)
-        self.title_font = pygame.font.SysFont("segoeui,arial,timesnewroman", 28, bold=True)
+        self.font = task5_font(21)
+        self.small_font = task5_font(16)
+        self.title_font = task5_font(28, bold=True)
 
         self.questions_bank = questions if questions is not None else QUESTIONS
         self.location = None
         self.score = 0
+        self.streak = 0
+        self.elapsed_seconds = 0.0
         self.questions = DEFAULT_QUESTIONS
         self.question_index = 0
         self.finished = False
@@ -145,8 +148,11 @@ class DeductionScene:
         self.last_answer_recorded = None
         self.feedback = "Chọn đáp án đúng (bấm chuột hoặc nhấn phím 1-4)."
 
-        self.retry_button = pygame.Rect(850, 590, 190, 46)
-        self.map_button = pygame.Rect(850, 535, 190, 46)
+        self._offset_x = 100
+        self._option_x = 250
+        self._option_w = 780
+        self.retry_button = pygame.Rect(950, 590, 190, 46)
+        self.map_button = pygame.Rect(950, 535, 190, 46)
 
     # ------------------------------------------------------------
     def set_location(self, location):
@@ -157,6 +163,7 @@ class DeductionScene:
     def restart(self):
         self.question_index = 0
         self.finished = False
+        self.elapsed_seconds = 0.0
         self.last_answer_correct = None
         self.last_answer_recorded = None
         self.feedback = "Chọn đáp án đúng (bấm chuột hoặc nhấn phím 1-4)."
@@ -205,10 +212,12 @@ class DeductionScene:
         question = self.questions[self.question_index]
 
         if not self.finished:
+            opt_x = getattr(self, "_option_x", 250)
+            opt_w = getattr(self, "_option_w", 780)
             for index in range(len(question["options"])):
                 button_y = 300 + index * 65
 
-                if 150 <= x <= 850 and button_y <= y <= button_y + 48:
+                if opt_x <= x <= opt_x + opt_w and button_y <= y <= button_y + 48:
                     return self.choose(index)
 
         if self.finished and self.map_button.collidepoint(event.pos):
@@ -263,7 +272,9 @@ class DeductionScene:
                     current = candidate
         if current:
             lines.append(current)
-        if max_lines is not None and len(lines) > max_lines:
+        fit = max(1, (rect.height - font.get_height()) // font.get_linesize() + 1)
+        max_lines = min(max_lines, fit) if max_lines is not None else fit
+        if len(lines) > max_lines:
             lines = lines[:max_lines]
             last = lines[-1]
             while last and font.size(last + "…")[0] > rect.width:
@@ -277,19 +288,55 @@ class DeductionScene:
 
     def draw(self, screen):
         screen.fill(BACKGROUND)
+        ox = max(0, (screen.get_width() - 1080) // 2)
+        self._offset_x = ox
+        self._option_x = ox + 150
+        self._option_w = 780
+        self.retry_button = pygame.Rect(ox + 850, 590, 190, 46)
+        self.map_button = pygame.Rect(ox + 850, 535, 190, 46)
 
         title = self.title_font.render("SUY LUẬN & ÔN TẬP LỊCH SỬ", True, RED)
-        screen.blit(title, (60, 35))
+        screen.blit(title, (ox + 60, 35))
 
-        score_box = pygame.Rect(790, 32, 215, 46)
+        from scenes.base_scene import draw_flame_icon, draw_timer_icon, format_mmss
+
+        # Đồng hồ tính thời gian (MM:SS) - xanh lá trong 30s thưởng tốc độ
+        elapsed = max(0.0, float(getattr(self, "elapsed_seconds", 0.0)))
+        in_speed_zone = elapsed <= 30.0
+        timer_color = GREEN if in_speed_zone else (165, 95, 35)
+        timer_box = pygame.Rect(ox + 510, 32, 130, 46)
+        pygame.draw.rect(screen, WHITE, timer_box, border_radius=10)
+        pygame.draw.rect(screen, timer_color, timer_box, 2, border_radius=10)
+        draw_timer_icon(screen, timer_box.left + 22, timer_box.centery, size=18, color=timer_color)
+        t_surf = self.font.render(format_mmss(elapsed), True, timer_color)
+        screen.blit(t_surf, (timer_box.left + 42, timer_box.centery - t_surf.get_height() // 2))
+
+        # Huy hiệu đốm lửa chuỗi trả lời đúng
+        streak = max(0, int(getattr(self, "streak", 0)))
+        streak_active = streak > 0
+        streak_box = pygame.Rect(ox + 650, 32, 130, 46)
+        streak_border = (242, 92, 24) if streak_active else GRAY
+        streak_bg = (255, 247, 234) if streak_active else WHITE
+        pygame.draw.rect(screen, streak_bg, streak_box, border_radius=10)
+        pygame.draw.rect(screen, streak_border, streak_box, 2, border_radius=10)
+        draw_flame_icon(screen, streak_box.left + 24, streak_box.centery, size=22, active=streak_active)
+        streak_col = (195, 65, 18) if streak_active else (120, 115, 110)
+        s_surf = self.font.render(f"x{streak}", True, streak_col)
+        screen.blit(s_surf, (streak_box.left + 44, streak_box.centery - s_surf.get_height() // 2))
+
+        score_box = pygame.Rect(ox + 790, 32, 215, 46)
         pygame.draw.rect(screen, WHITE, score_box, border_radius=10)
         pygame.draw.rect(screen, GREEN, score_box, 2, border_radius=10)
-        score_text = self.font.render(f"Điểm : {self.score}", True, GREEN)
+        score_text = self.font.render(f"Điểm: {self.score}", True, GREEN)
         screen.blit(score_text, score_text.get_rect(center=score_box.center))
 
         if getattr(self, "last_score_delta", 0) > 0 and self.last_answer_correct:
             plus_badge = self.font.render(f"+{self.last_score_delta}", True, (35, 155, 70))
-            screen.blit(plus_badge, (score_box.right + 10, score_box.y + 10))
+            badge_rect = plus_badge.get_rect(center=(score_box.centerx, score_box.bottom + 18))
+            pill_rect = badge_rect.inflate(18, 6)
+            pygame.draw.rect(screen, (232, 248, 238), pill_rect, border_radius=8)
+            pygame.draw.rect(screen, (45, 125, 80), pill_rect, 1, border_radius=8)
+            screen.blit(plus_badge, badge_rect)
 
         name = (self.location.get("display_name") or self.location.get("name", "")) if self.location else ""
         total = max(1, len(self.questions))
@@ -299,15 +346,15 @@ class DeductionScene:
             True,
             DARK
         )
-        screen.blit(info, (60, 85))
+        screen.blit(info, (ox + 60, 85))
 
         question = self.questions[min(self.question_index, total - 1)] if self.questions else {
             "question": "Chưa có câu hỏi cho địa điểm này.", "options": ["Quay lại bản đồ"], "answer": 0
         }
 
-        pygame.draw.rect(screen, WHITE, (60, 130, 980, 130), border_radius=12)
+        pygame.draw.rect(screen, WHITE, (ox + 60, 130, 980, 130), border_radius=12)
 
-        self.draw_wrapped(screen, question["question"], pygame.Rect(90, 150, 920, 90), self.font, max_lines=3)
+        self.draw_wrapped(screen, question["question"], pygame.Rect(ox + 90, 150, 920, 90), self.font, max_lines=3)
 
         for index, option in enumerate(question["options"]):
             button_y = 300 + index * 65
@@ -315,16 +362,16 @@ class DeductionScene:
                 break
 
             pygame.draw.rect(
-                screen, WHITE, (150, button_y, 700, 48), border_radius=8
+                screen, WHITE, (self._option_x, button_y, self._option_w, 48), border_radius=8
             )
             pygame.draw.rect(
-                screen, GRAY, (150, button_y, 700, 48), width=2, border_radius=8
+                screen, GRAY, (self._option_x, button_y, self._option_w, 48), width=2, border_radius=8
             )
 
-            self.draw_wrapped(screen, f"{index + 1}. {option}", pygame.Rect(175, button_y + 6, 650, 38), self.font, max_lines=2)
+            self.draw_wrapped(screen, f"{index + 1}. {option}", pygame.Rect(self._option_x + 25, button_y + 6, self._option_w - 50, 38), self.font, max_lines=2)
 
-        pygame.draw.rect(screen, WHITE, (60, 570, 760, 76), border_radius=10)
-        self.draw_wrapped(screen, self.feedback, pygame.Rect(80, 580, 720, 56), self.small_font, GREEN, max_lines=3)
+        pygame.draw.rect(screen, WHITE, (ox + 60, 570, 760, 94), border_radius=10)
+        self.draw_wrapped(screen, self.feedback, pygame.Rect(ox + 80, 580, 720, 76), self.small_font, GREEN, max_lines=3)
 
         pygame.draw.rect(screen, RED, self.retry_button, border_radius=8)
         retry_text = self.small_font.render("Làm lại", True, WHITE)
@@ -336,4 +383,4 @@ class DeductionScene:
             screen.blit(map_text, (self.map_button.centerx - map_text.get_width() // 2, self.map_button.centery - map_text.get_height() // 2))
 
         hint = self.small_font.render("1-4: Chọn đáp án  |  ESC: Quay lại điều tra  |  Q: Thoát", True, DARK)
-        screen.blit(hint, (60, 670))
+        screen.blit(hint, (ox + 60, 670))

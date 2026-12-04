@@ -33,3 +33,13 @@ data/reviews/*.json
 data/map-b-acceptance/
 data/sqlite-load-legacy-*.json
 data/sqlite-load-map_b-*.json
+
+# Local QA artifacts and unused original images
+data/*-acceptance/
+data/web-demo/
+data/font-source-audit.txt
+data/vi-audit-db-text.txt
+data/vi-content-audit.json
+data/vi-font-*-audit.json
+data/vi-ui-strings.txt
+assets/characters/nv/_originals/

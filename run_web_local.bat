@@ -1,11 +1,12 @@
 @echo off
 chcp 65001 >nul
 setlocal
+cd /d "%~dp0"
 
 :: Script chạy web local dự phòng cho ngày thi (không cần Internet/hosting)
 :: Yêu cầu: .venv đã được tạo và cài requirements
 
-if not exist ".venv\Scripts\activate.bat" (
+if not exist ".venv\Scripts\python.exe" (
     echo Chua tim thay .venv. Vui long tao moi truong truoc khi chay script nay.
     pause
     exit /b 1
@@ -17,10 +18,9 @@ echo ============================================
 
 :: Dat bien moi truong (khong ghi secret vao source)
 set SQLITE_DB_PATH=%CD%\game.db
-set JWT_SECRET=%JWT_SECRET%
-if "%JWT_SECRET%"=="" (
+if not defined JWT_SECRET (
     echo Canh bao: JWT_SECRET chua duoc dat. Sẽ tao ngau nhien.
-    for /f "usebackq delims=" %%j in (`python -c "import secrets; print(secrets.token_urlsafe(48))"`) do set JWT_SECRET=%%j
+    for /f "usebackq delims=" %%j in (`.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(48))"`) do set JWT_SECRET=%%j
 )
 
 set WEB_BUILD_DIR=%CD%\build\web-source\build\web
@@ -39,6 +39,8 @@ if not exist "%WEB_BUILD_DIR%\index.html" (
 )
 
 echo.
+call .venv\Scripts\python.exe -m task5.patch_pygbag_build "%WEB_BUILD_DIR%"
+if errorlevel 1 exit /b 1
 echo Buoc 2: Khoi dong FastAPI tai http://127.0.0.1:8000
 echo Truy cập: http://127.0.0.1:8000/web/
 echo.

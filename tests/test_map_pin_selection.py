@@ -43,3 +43,30 @@ def test_explore_button_returns_explore_action():
     scene.selected_location = {"name": "A"}
     event = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(800, 500))
     assert scene.handle_event(event) == "explore"
+
+
+def test_hud_buttons_return_actions_when_present():
+    """Scene đầy đủ vẫn trả action cho cả 3 nút HUD."""
+    scene = MapScene.__new__(MapScene)
+    scene.leaderboard_button = pygame.Rect(1082, 28, 46, 46)
+    scene.profile_button = pygame.Rect(1136, 28, 46, 46)
+    scene.settings_button = pygame.Rect(1190, 28, 46, 46)
+    scene.explore_button = pygame.Rect(804, 486, 424, 50)
+    scene.selected_location = None
+    scene.locations = []
+
+    cases = (
+        (scene.leaderboard_button, "leaderboard"),
+        (scene.profile_button, "profile"),
+        (scene.settings_button, "settings"),
+    )
+    for rect, expected in cases:
+        event = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=rect.center)
+        assert scene.handle_event(event) == expected
+
+
+def test_partial_map_scene_ignores_missing_hud_buttons():
+    """Scene dựng bằng __new__ không lỗi khi thiếu leaderboard/profile button."""
+    scene = MapScene.__new__(MapScene)
+    scene.settings_button = pygame.Rect(1190, 28, 46, 46)
+    assert scene._hud_action((10, 10)) is None

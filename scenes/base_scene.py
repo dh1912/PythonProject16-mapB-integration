@@ -111,3 +111,97 @@ class SceneManager:
         if self._current_scene:
             self._current_scene.draw(screen)
 
+
+def format_mmss(seconds: float) -> str:
+    """Định dạng số giây thành MM:SS (phút:giây)."""
+    total = max(0, int(seconds))
+    mins, secs = divmod(total, 60)
+    return f"{mins:02d}:{secs:02d}"
+
+
+def draw_flame_icon(surface: pygame.Surface, cx: int, cy: int, size: int = 18, active: bool = True) -> None:
+    """Vẽ biểu tượng đốm lửa vector 2 lớp cho chuỗi trả lời đúng (streak)."""
+    s = max(10, int(size))
+    outer_col = (242, 92, 24) if active else (155, 148, 138)
+    inner_col = (255, 214, 64) if active else (195, 188, 178)
+    edge_col = (180, 48, 12) if active else (120, 114, 106)
+
+    outer_pts = [
+        (cx, cy - s // 2),
+        (cx + int(s * 0.36), cy - int(s * 0.1)),
+        (cx + int(s * 0.34), cy + int(s * 0.25)),
+        (cx + int(s * 0.14), cy + int(s * 0.48)),
+        (cx - int(s * 0.14), cy + int(s * 0.48)),
+        (cx - int(s * 0.34), cy + int(s * 0.25)),
+        (cx - int(s * 0.32), cy - int(s * 0.08)),
+        (cx - int(s * 0.12), cy - int(s * 0.22)),
+    ]
+    pygame.draw.polygon(surface, outer_col, outer_pts)
+    pygame.draw.polygon(surface, edge_col, outer_pts, 1)
+
+    inner_pts = [
+        (cx, cy - int(s * 0.14)),
+        (cx + int(s * 0.18), cy + int(s * 0.16)),
+        (cx + int(s * 0.08), cy + int(s * 0.38)),
+        (cx - int(s * 0.08), cy + int(s * 0.38)),
+        (cx - int(s * 0.18), cy + int(s * 0.16)),
+    ]
+    pygame.draw.polygon(surface, inner_col, inner_pts)
+
+
+def draw_timer_icon(surface: pygame.Surface, cx: int, cy: int, size: int = 16, color=(45, 125, 80)) -> None:
+    """Vẽ biểu tượng đồng hồ bấm giờ vector sắc nét."""
+    r = max(5, size // 2)
+    pygame.draw.rect(surface, color, (cx - 2, cy - r - 3, 4, 3))
+    pygame.draw.circle(surface, (255, 255, 255), (cx, cy), r)
+    pygame.draw.circle(surface, color, (cx, cy), r, 2)
+    pygame.draw.line(surface, color, (cx, cy), (cx, cy - max(2, r - 3)), 2)
+    pygame.draw.line(surface, color, (cx, cy), (cx + max(2, r - 3), cy + 1), 2)
+
+
+def draw_trophy_icon(surface: pygame.Surface, cx: int, cy: int, size: int = 20, color=(205, 145, 22)) -> None:
+    """Vẽ biểu tượng Cúp Vàng vector sắc nét."""
+    s = max(12, int(size))
+    base_w, base_h = int(s * 0.8), max(3, int(s * 0.2))
+    pygame.draw.rect(surface, color, (cx - base_w // 2, cy + int(s * 0.34), base_w, base_h), border_radius=2)
+    stem_w, stem_h = max(3, int(s * 0.22)), int(s * 0.28)
+    pygame.draw.rect(surface, color, (cx - stem_w // 2, cy + int(s * 0.1), stem_w, stem_h))
+    top_w, bot_w = int(s * 0.86), int(s * 0.42)
+    top_y, bot_y = cy - int(s * 0.48), cy + int(s * 0.12)
+    cup_poly = [
+        (cx - top_w // 2, top_y),
+        (cx + top_w // 2, top_y),
+        (cx + bot_w // 2, bot_y),
+        (cx - bot_w // 2, bot_y),
+    ]
+    pygame.draw.polygon(surface, color, cup_poly)
+    arc_r = max(5, int(s * 0.42))
+    pygame.draw.arc(surface, color, (cx - top_w // 2 - arc_r // 2, top_y + 1, arc_r, arc_r), 1.57, 4.71, 2)
+    pygame.draw.arc(surface, color, (cx + top_w // 2 - arc_r // 2, top_y + 1, arc_r, arc_r), 4.71, 1.57, 2)
+
+
+def draw_user_icon(surface: pygame.Surface, cx: int, cy: int, size: int = 20, color=(57, 103, 70)) -> None:
+    """Vẽ biểu tượng con người (Dashboard tài khoản) vector sắc nét."""
+    s = max(12, int(size))
+    head_r = max(3, int(s * 0.26))
+    pygame.draw.circle(surface, color, (cx, cy - int(s * 0.2)), head_r)
+    shoulder_w = int(s * 0.85)
+    shoulder_h = int(s * 0.56)
+    body_rect = pygame.Rect(cx - shoulder_w // 2, cy + int(s * 0.08), shoulder_w, shoulder_h)
+    pygame.draw.arc(surface, color, body_rect, 0, 3.14159, max(3, int(s * 0.22)))
+    pygame.draw.ellipse(surface, color, (cx - int(s * 0.36), cy + int(s * 0.14), int(s * 0.72), int(s * 0.34)))
+
+
+def draw_medal_icon(surface: pygame.Surface, cx: int, cy: int, rank: int = 1) -> None:
+    """Vẽ huy chương vàng / bạc / đồng vector."""
+    pygame.draw.polygon(surface, (180, 35, 45), [(cx - 6, cy - 11), (cx - 2, cy - 2), (cx - 7, cy + 2)])
+    pygame.draw.polygon(surface, (45, 90, 165), [(cx + 6, cy - 11), (cx + 2, cy - 2), (cx + 7, cy + 2)])
+    if rank == 1:
+        bg, edge = (255, 210, 40), (195, 145, 20)
+    elif rank == 2:
+        bg, edge = (218, 224, 232), (145, 155, 168)
+    else:
+        bg, edge = (210, 138, 68), (150, 88, 30)
+    pygame.draw.circle(surface, bg, (cx, cy + 1), 10)
+    pygame.draw.circle(surface, edge, (cx, cy + 1), 10, 2)
+

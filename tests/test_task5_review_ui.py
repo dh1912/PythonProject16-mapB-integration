@@ -45,3 +45,18 @@ def test_empty_scene_and_back_button():
         assert scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=scene.back_button.center)) == "map"
     finally:
         pygame.quit()
+def test_review_wrap_preserves_words_and_handles_long_tokens():
+    pygame.init()
+    try:
+        scene = ReviewScene(ReviewManager(persistent=False))
+        phrase = "Liên quân Pháp Tây Ban Nha"
+        width = scene.font.size("Liên quân Pháp")[0]
+        lines = scene._wrap(phrase, width)
+        assert " ".join(lines) == phrase
+        assert all(scene.font.size(line)[0] <= width for line in lines)
+        long_token = "A" * 120
+        pieces = scene._wrap(long_token, width)
+        assert "".join(pieces) == long_token
+        assert all(scene.font.size(line)[0] <= width for line in pieces)
+    finally:
+        pygame.quit()

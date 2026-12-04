@@ -94,7 +94,7 @@ class DisplaySettingsScene:
         apply_label = self.bold_font.render("ÁP DỤNG", True, self.WHITE)
         screen.blit(apply_label, apply_label.get_rect(center=self.apply_button.center))
         pygame.draw.rect(screen, self.BORDER, self.back_button, border_radius=8)
-        back_label = self.small_font.render("← Quay lại", True, self.DARK)
+        back_label = self.small_font.render("Quay lại", True, self.DARK)
         screen.blit(back_label, back_label.get_rect(center=self.back_button.center))
         hint = self.small_font.render("Phím mũi tên: đổi độ phân giải  |  ENTER: áp dụng  |  ESC: quay lại", True, self.DARK)
         screen.blit(hint, (20, 660))

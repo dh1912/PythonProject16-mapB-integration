@@ -24,14 +24,41 @@ def patch_build(build_dir: Path) -> bool:
     # Pygbag 0.9.3 template uses autorun: 0, which waits for user media
     # engagement that never fires in headless Chromium. Force auto-run so
     # the game starts after WASM loads without requiring a click.
+    changed = False
     if "autorun : 0" in html:
         html = html.replace("autorun : 0", "autorun : 1")
-
-    changed = False
+        changed = True
     if _BROWSERFS_TAG in html:
         # Remove tag plus any trailing newline that might follow it
         html = html.replace(_BROWSERFS_TAG + "\n", "")
         html = html.replace(_BROWSERFS_TAG, "")
+        changed = True
+
+    if "</head>" in html and "background: #F8F4E6" not in html:
+        html = html.replace(
+            "</head>",
+            "<style>html, body { background: #F8F4E6 !important; margin: 0; overflow: hidden; }</style>\n</head>",
+            1,
+        )
+        changed = True
+
+    # Only the 2D game canvas may capture pointer input.
+    # Remove old patches too, so existing builds can be repaired in place.
+    import re
+    for tag, marker in (("style", "mapb-fullscreen"), ("script", "mapb-wrap-canvas")):
+        html, count = re.subn(r"<"+tag+r">/\* "+marker+r" \*/.*?</"+tag+r">\s*", "", html, flags=re.S)
+        changed = changed or bool(count)
+    if "canvas.emscripten" in html and "/* mapb-pointer-fix */" not in html:
+        css = (
+            "<style>/* mapb-pointer-fix */\n"
+            "html,body { margin:0; overflow:hidden; }\n"
+            "#canvas { width:100vw !important; height:100vh !important; "
+            "pointer-events:auto; touch-action:none; }\n"
+            "#canvas3d, #canvas3d[hidden] { display:none !important; pointer-events:none !important; }\n"
+            "#infobox { pointer-events:none; }\n"
+            "</style>\n"
+        )
+        html = html.replace("</head>", css + "</head>", 1)
         changed = True
 
     if changed:

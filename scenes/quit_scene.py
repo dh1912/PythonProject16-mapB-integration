@@ -1,5 +1,6 @@
 
 import pygame
+from task5.font_utils import task5_font
 
 
 class QuitScene:
@@ -11,9 +12,9 @@ class QuitScene:
     """
 
     def __init__(self):
-        self.title_font = pygame.font.SysFont("segoeui,arial,timesnewroman", 36, bold=True)
-        self.font = pygame.font.SysFont("segoeui,arial,timesnewroman", 22)
-        self.small_font = pygame.font.SysFont("segoeui,arial,timesnewroman", 16)
+        self.title_font = task5_font(36, bold=True)
+        self.font = task5_font(22)
+        self.small_font = task5_font(16)
 
         self.background = (245, 239, 220)
         self.red = (180, 35, 45)

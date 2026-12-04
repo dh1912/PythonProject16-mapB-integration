@@ -22,8 +22,10 @@ class ReviewScene:
         self.list_view = pygame.Rect(20, 105, 330, 500)
         self.detail_view = pygame.Rect(370, 105, 690, 500)
         self.back_button = pygame.Rect(910, 20, 150, 42)
+        self.return_scene = "map"
         self.answer_rects = []
         self.pending = None
+        self.location_labels = {}
 
     def get_active_questions(self):
         return self.review_manager.get_pending_questions() + self.review_manager.get_mastered_questions()
@@ -33,11 +35,20 @@ class ReviewScene:
         result = []
         for paragraph in str(text).split("\n"):
             line = ""
-            for char in paragraph:
-                if line and self.font.size(line+char)[0] > width:
+            for word in paragraph.split():
+                candidate = f"{line} {word}" if line else word
+                if self.font.size(candidate)[0] <= width:
+                    line = candidate
+                    continue
+                if line:
                     result.append(line)
                     line = ""
-                line += char
+                # Split only a single word that cannot fit on its own.
+                for char in word:
+                    if line and self.font.size(line + char)[0] > width:
+                        result.append(line)
+                        line = ""
+                    line += char
             result.append(line)
         return result
 
@@ -55,7 +66,7 @@ class ReviewScene:
         questions = self.get_active_questions()
         if event.type == pygame.KEYDOWN:
             if event.key in (pygame.K_ESCAPE, pygame.K_m):
-                return "map"
+                return self.return_scene
             if event.key == pygame.K_TAB:
                 self.show_summary = not self.show_summary
             if questions and not self.show_summary:
@@ -73,7 +84,7 @@ class ReviewScene:
                 self.detail_scroll = max(0, min(self.detail_scroll-event.y*48, max(0, self.detail_height-self.detail_view.h)))
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             if self.back_button.collidepoint(event.pos):
-                return "map"
+                return self.return_scene
             if self.list_view.collidepoint(event.pos) and questions:
                 self._select((event.pos[1]-self.list_view.y+self.list_scroll)//82)
             elif self.detail_view.collidepoint(event.pos) and questions and not self.show_summary:
@@ -131,8 +142,9 @@ class ReviewScene:
         screen.blit(self.title_font.render("PHÒNG ÔN TẬP", True, (180, 35, 45)), (20, 20))
         summary = self.scoring_engine.export_summary()
         screen.blit(self.font.render(f"Điểm: {summary['total_score']} | Hạng {summary['rank']} — {summary['rank_title']}", True, (50,45,40)), (20, 65))
-        pygame.draw.rect(screen, (225,215,195), self.back_button, border_radius=6)
-        screen.blit(self.font.render("Quay lại", True, (50,45,40)), (930,30))
+        pygame.draw.rect(screen, (175, 35, 45), self.back_button, border_radius=8)
+        b_surf = self.font.render("Quay lại", True, (255, 255, 255))
+        screen.blit(b_surf, b_surf.get_rect(center=self.back_button.center))
         questions = self.get_active_questions()
         self.selected_index = max(0, min(self.selected_index, len(questions)-1))
         previous_clip = screen.get_clip()
@@ -140,9 +152,9 @@ class ReviewScene:
         for index, q in enumerate(questions):
             rect = pygame.Rect(20,105+index*82-self.list_scroll,330,76)
             pygame.draw.rect(screen, (235,215,175) if index == self.selected_index else (255,252,245), rect, border_radius=6)
-            for row, text in enumerate(self._wrap(q.location_name,314)[:2]):
+            for row, text in enumerate(self._wrap(self.location_labels.get(q.location_name, q.location_name),314)[:2]):
                 screen.blit(self.font.render(text,True,(50,45,40)),(28,rect.y+5+row*22))
-            screen.blit(self.font.render(q.status.value,True,(45,125,80) if q.status == ReviewStatus.MASTERED else (180,35,45)),(28,rect.bottom-25))
+            screen.blit(self.font.render(("Đã thành thạo" if q.status == ReviewStatus.MASTERED else "Cần ôn tập"),True,(45,125,80) if q.status == ReviewStatus.MASTERED else (180,35,45)),(28,rect.bottom-25))
         screen.set_clip(previous_clip)
         self.answer_rects = []
         pending = len(self.review_manager.get_pending_questions())
@@ -161,13 +173,23 @@ class ReviewScene:
         if questions and not self.show_summary:
             q = questions[self.selected_index]
             for index, option in enumerate(q.options):
-                wrapped = self._wrap(f"{index+1}. {option}",650)
+                is_right = (index == q.correct_index)
+                is_wrong_pick = (q.user_choice == index and index != q.correct_index)
+                suffix = "  [Đáp án đúng]" if is_right else ("  [Bạn đã chọn]" if is_wrong_pick else "")
+                wrapped = self._wrap(f"{index+1}. {option}{suffix}",650)
                 rect = pygame.Rect(376,y+8,678,len(wrapped)*25+16)
                 self.answer_rects.append(rect)
-                pygame.draw.rect(screen,(220,240,220) if index == q.correct_index and q.status == ReviewStatus.MASTERED else (255,252,245),rect,border_radius=5)
+                opt_bg = (220,242,222) if is_right else ((252,232,232) if is_wrong_pick else (255,252,245))
+                pygame.draw.rect(screen,opt_bg,rect,border_radius=5)
+                opt_col = (35,115,65) if is_right else ((170,40,45) if is_wrong_pick else (50,45,40))
                 for row,text in enumerate(wrapped):
-                    screen.blit(self.font.render(text,True,(50,45,40)),(384,rect.y+8+row*25))
+                    screen.blit(self.font.render(text,True,opt_col),(384,rect.y+8+row*25))
                 y = rect.bottom+5
+            correct_str = q.options[q.correct_index] if 0 <= q.correct_index < len(q.options) else ""
+            if correct_str:
+                for line in self._wrap(f"ĐÁP ÁN ĐÚNG: {q.correct_index + 1}. {correct_str}", 666):
+                    y += 25
+                    screen.blit(self.font.render(line, True, (35, 115, 65)), (382, y))
             for text in ("NGUỒN TƯ LIỆU",q.source_title,q.source_author,q.source_publisher,q.source_citation,"GIẢI THÍCH",q.explanation):
                 for line in self._wrap(text,666):
                     y += 25
